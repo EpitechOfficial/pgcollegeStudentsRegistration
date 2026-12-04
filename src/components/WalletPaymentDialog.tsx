@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, CircleCheck, LoaderCircle, Wallet, X } from "lucide-react";
-import { currentStudent, formatNaira } from "../data/portal";
+import { currentStudent, formatStudentAmount } from "../data/portal";
 import {
   loadWalletBalance,
   payWalletInvoice,
@@ -135,12 +135,12 @@ export default function WalletPaymentDialog({
             <div className="flex justify-between gap-4">
               <dt className="text-slate-500">Amount Paid</dt>
               <dd className="font-semibold">
-                {formatNaira(result.amountPaid)}
+                {formatStudentAmount(result.amountPaid)}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-slate-500">Wallet Balance</dt>
-              <dd className="font-semibold">{formatNaira(result.balance)}</dd>
+              <dd className="font-semibold">{formatStudentAmount(result.balance)}</dd>
             </div>
           </dl>
           <p className="break-all text-xs text-slate-500">
@@ -172,7 +172,7 @@ export default function WalletPaymentDialog({
                 <div className="text-right">
                   <p className="text-[10px] text-slate-500">Balance</p>
                   <p className="text-sm font-bold text-navy">
-                    {formatNaira(balance)}
+                    {formatStudentAmount(balance)}
                   </p>
                 </div>
               )}

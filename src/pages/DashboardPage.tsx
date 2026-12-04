@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Swal from 'sweetalert2'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 import PortalHeader from '../components/PortalHeader'
 import PortalFooter from '../components/PortalFooter'
 import WelcomeBanner from '../components/WelcomeBanner'
@@ -20,6 +20,7 @@ import { TriangleAlert } from 'lucide-react'
 
 export default function DashboardPage() {
   const navigate = useNavigate()
+  const academyRequired = useOutletContext<boolean>()
   const user = authenticatedUser()
   const programme = user?.programme
   const paymentLapsed = user?.lapse_status?.payment_lapse === true
@@ -30,10 +31,12 @@ export default function DashboardPage() {
   const clearanceReady = isDemoSession() || user?.clearance_status?.cleared === true
   const conversionAvailable = typeof user?.conversion_url === 'string' && !!user.conversion_url.trim()
   const sections = SERVICE_SECTIONS.filter((section) => {
+    if (academyRequired) return section.id === 'process'
     if (paymentLapsed) return section.id === 'payments'
     if (sessionLapsed) return section.id === 'payments' || section.id === 'process'
     return section.id !== 'examination' || showExamination
   }).map((section) => {
+    if (academyRequired) return { ...section, services: section.services.filter((service) => service.id === 'generate-invoice') }
     if (section.id === 'process')
       return {
         ...section,
@@ -152,7 +155,15 @@ export default function DashboardPage() {
           {/* 1. Clean, minimalist student banner */}
           <WelcomeBanner />
 
-          {paymentLapsed && (
+          {academyRequired && (
+            <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+              <p className="font-semibold">Complete the Doctoral Academy programme</p>
+              <p className="mt-1 text-sm">Complete your Doctoral Academy courses and quizzes to access the rest of the portal. You can still pay school fees.</p>
+              <a className="mt-2 inline-block text-sm font-semibold underline" href="https://pgcollege-lms.vercel.app/" target="_blank" rel="noreferrer">Open Doctoral Academy</a>
+            </div>
+          )}
+
+          {!academyRequired && paymentLapsed && (
             <div role="alert" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 shadow-sm">
               <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
               <div>
@@ -162,7 +173,7 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {!paymentLapsed && sessionLapsed && (
+          {!academyRequired && !paymentLapsed && sessionLapsed && (
             <div role="status" className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-950 shadow-sm">
               <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" aria-hidden="true" />
               <div>
@@ -182,7 +193,8 @@ export default function DashboardPage() {
           {/* 3. Modern Service Sections with Cards & Auto Dropdowns */}
           <ServiceSections
             sections={sections}
-            sessionLapsed={sessionLapsed}
+            sessionLapsed={!academyRequired && sessionLapsed}
+            academyRequired={academyRequired}
             infoLocked={infoLocked}
             enhancedStyle={enhancedStyle}
             onStyleChange={handleStyleChange}

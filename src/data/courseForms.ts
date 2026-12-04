@@ -1,8 +1,8 @@
 import { COURSE_CATALOGUE, CURRENT_SESSION, DEFAULT_SELECTED_CODES, STUDENT } from './portal'
 import type { CourseOption as Course } from '../types'
 import type { ReceiptDetails } from './feeDocument'
-import { isDemoSession } from './auth'
-import { courseRequest, courseList, object } from './courseApi'
+import { authenticatedUser, isDemoSession } from './auth'
+import { courseRequest, printableCourseList, object } from './courseApi'
 import { loadApplicationApplicant } from './applicationDocuments'
 
 interface ContactDetails { name?: string; address?: string; telephone?: string; email?: string }
@@ -14,7 +14,7 @@ export interface CourseFormRecord {
   applicationNumber: string
   session: string
   registeredAt: string
-  courses: Course[]
+  courses: Pick<Course, 'code' | 'title' | 'units'>[]
   student?: ReceiptDetails
   passportUrl?: string | null
   sponsor?: ContactDetails
@@ -45,14 +45,8 @@ export async function loadCourseForms(signal: AbortSignal): Promise<CourseFormRe
     } catch { /* Ignore an invalid optional preview. */ }
     return confirmedForms
   }
-  const [payload, applicant] = await Promise.all([
-    courseRequest('print', signal),
-    loadApplicationApplicant(signal).catch(() => null),
-  ])
-  return mapCoursePrintHistory(payload.data).map((record) => ({
-    ...record,
-    passportUrl: record.passportUrl || applicant?.passportPhotoUrl || null,
-  }))
+  const payload = await courseRequest('print', signal)
+  return mapCoursePrintHistory(payload.data, authenticatedUser()?.numeration)
 }
 
 const text = (value: unknown): string => typeof value === 'string' || typeof value === 'number' ? String(value) : ''
@@ -72,21 +66,23 @@ const student = (profile: Record<string, unknown>): ReceiptDetails => ({
   modeOfStudy: text(profile.mode_of_study), fieldOfInterest: text(profile.field_title), firstRegistrationSession: text(profile.first_reg_session),
 })
 
-function mapSession(record: Record<string, unknown>, shared: Record<string, unknown>): CourseFormRecord {
-  const profile = object(shared.student ?? record.student)
-  const session = text(record.session)
-  const applicationNumber = text(profile.numeration)
-  if (!applicationNumber || !session || typeof record.locked !== 'boolean') throw new Error('Invalid course form profile.')
-  const signatory = record.locked && record.signatory ? object(record.signatory) : null
+function mapSession(record: Record<string, unknown>, shared: Record<string, unknown>, previous?: CourseFormRecord): CourseFormRecord {
+  const studentProfile = shared.student ?? record.student
+  const profile = studentProfile == null && previous ? {} : object(studentProfile)
+  const session = text(record.session) || previous?.session
+  const applicationNumber = text(profile.numeration) || previous?.applicationNumber
+  const locked = record.locked ?? previous?.locked
+  if (!applicationNumber || !session || typeof locked !== 'boolean') throw new Error('Invalid course form profile.')
+  const signatory = locked && record.signatory ? object(record.signatory) : null
   return {
     id: `${applicationNumber}-${session}`,
     applicationNumber,
     session,
-    registeredAt: text(record.locked_date),
-    lockedAt: text(record.locked_date),
-    locked: record.locked,
-    courses: courseList(record.courses),
-    student: student(profile),
+    registeredAt: text(record.locked_date) || previous?.registeredAt || '',
+    lockedAt: text(record.locked_date) || previous?.lockedAt,
+    locked,
+    courses: printableCourseList(record.courses),
+    student: studentProfile == null ? previous?.student : student(profile),
     sponsor: contact(record.sponsor ?? shared.sponsor),
     employer: contact(record.employer ?? shared.employer),
     education: education(record.education ?? shared.education),
@@ -96,10 +92,29 @@ function mapSession(record: Record<string, unknown>, shared: Record<string, unkn
   }
 }
 
-export function mapCoursePrintHistory(value: unknown): CourseFormRecord[] {
+export function mapCoursePrintHistory(value: unknown, signedInApplicationNumber?: string): CourseFormRecord[] {
   const record = object(value)
   if (!Array.isArray(record.sessions)) throw new Error('Invalid course form history.')
-  return record.sessions.map((entry) => mapSession(object(entry), record))
+  const sharedStudent = record.student == null ? {} : object(record.student)
+  return record.sessions.flatMap((entry) => {
+    const row = object(entry)
+    const session = text(row.session).trim()
+    if (!session) return []
+    const profile = row.student == null ? sharedStudent : object(row.student)
+    const applicationNumber = text(profile.numeration ?? row.appno ?? row.application_number) || signedInApplicationNumber
+    if (!applicationNumber) throw new Error('A course form history entry is missing its application number.')
+    const lockedDate = text(row.locked_date)
+    return {
+      id: `${applicationNumber}-${session}`,
+      applicationNumber,
+      session,
+      registeredAt: lockedDate,
+      lockedAt: lockedDate,
+      locked: row.locked === true || row.locked === 1 || row.locked === '1',
+      courses: [],
+      student: Object.keys(profile).length ? student(profile) : undefined,
+    }
+  })
 }
 
 export async function loadCourseForm(record: CourseFormRecord, signal: AbortSignal): Promise<CourseFormRecord> {
@@ -108,14 +123,15 @@ export async function loadCourseForm(record: CourseFormRecord, signal: AbortSign
     courseRequest(`session-print?session=${encodeURIComponent(record.session)}`, signal),
     loadApplicationApplicant(signal).catch(() => null),
   ])
-  const printable = mapSession(object(payload.data), object(payload.data))
+  const data = object(payload.data)
+  const printable = mapSession(data, data, record)
   return {
     ...printable,
     student: printable.student ?? record.student,
     sponsor: printable.sponsor ?? record.sponsor,
     employer: printable.employer ?? record.employer,
     education: printable.education?.length ? printable.education : record.education,
-    passportUrl: printable.passportUrl || record.passportUrl || applicant?.passportPhotoUrl || null,
+    passportUrl: applicant?.passportPhotoUrl || null,
   }
 }
 export function buildCourseForm(record: CourseFormRecord): string {
@@ -136,10 +152,10 @@ export function buildCourseForm(record: CourseFormRecord): string {
 </style></head><body><main class="document">
 <header><img src="${escape(new URL('pgc-logo.png', brand).href)}" alt="Postgraduate College logo"><div><h1>UNIVERSITY OF IBADAN, IBADAN, NIGERIA</h1><p><b>THE POSTGRADUATE COLLEGE</b></p><h2>COURSE REGISTRATION FORM</h2></div><img src="${escape(new URL('ui-logo.png', brand).href)}" alt="University of Ibadan logo"></header>
 <div class="meta">${field('Application No', record.applicationNumber)}${field('Matriculation No', student.matric)}${field('Session', record.session)}</div>
-<div class="biodata"><div>${details}</div><div class="passport">${passport ? `<img src="${passport}" alt="Student passport">` : 'Passport not provided'}</div></div>
+<div class="biodata"><div>${details}</div><div class="passport"><img src="${passport || 'data:image/png;base64,'}" alt="Student passport"></div></div>
 ${contact('SPONSOR', record.sponsor)}${contact('EMPLOYER', record.employer)}
 <h3>SCHOOLS AND UNIVERSITIES ATTENDED</h3><table><thead><tr><th rowspan="2">School (include City and Country)</th><th colspan="2">Years Attended</th><th rowspan="2">Degree / Diploma Obtained</th><th rowspan="2">Course of Study / Discipline</th></tr><tr><th>From</th><th>To</th></tr></thead><tbody>${record.education?.length ? record.education.map((entry) => `<tr><td>${escape(entry.school)}</td><td>${escape(entry.from)}</td><td>${escape(entry.to)}</td><td>${escape(entry.qualification)}</td><td>${escape(entry.discipline)}</td></tr>`).join('') : '<tr><td colspan="5">Not provided</td></tr>'}</tbody></table>
-<h3>COURSES REGISTERED FOR</h3><table class="courses"><thead><tr><th>S/N</th><th>Course Code</th><th>Course Title</th><th>Units</th></tr></thead><tbody>${record.courses.length ? record.courses.map((course, index) => `<tr><td>${index + 1}</td><td>${escape(course.code)}</td><td>${escape(course.title)}</td><td>${course.units}</td></tr>`).join('') : '<tr><td colspan="4" style="padding:12px;text-align:center">Course registration is not required for this programme.</td></tr>'}</tbody><tfoot><tr><td colspan="3">Total No of Units</td><td>${record.courses.reduce((sum, course) => sum + course.units, 0)}</td></tr></tfoot></table>
+<h3>COURSES REGISTERED FOR</h3><table class="courses"><thead><tr><th>S/N</th><th>Course Code</th><th>Course Title</th><th>Units</th></tr></thead><tbody>${record.courses.length ? record.courses.map((course, index) => `<tr><td>${index + 1}</td><td>${escape(course.code)}</td><td>${escape(course.title.toUpperCase())}</td><td>${course.units}</td></tr>`).join('') : '<tr><td colspan="4" style="padding:12px;text-align:center">Course registration is not required for this programme.</td></tr>'}</tbody><tfoot><tr><td colspan="3">Total No of Units</td><td>${record.courses.reduce((sum, course) => sum + course.units, 0)}</td></tr></tfoot></table>
 <div class="declaration"><p><b>Declaration:</b> I hereby declare that the particulars which I have supplied above are true. <b>Any alteration renders the document invalid.</b></p><p>Lockup Data Date: ${escape(record.lockedAt)}</p></div>
 <div class="signature"><p><b>${escape(record.signatory?.title || 'Secretary Postgraduate School')}</b>${record.signatory ? `<br>${escape(record.signatory.name)}<br>${escape(record.signatory.credentials)}` : '<br>(Sign below with Date)'}</p>${signature ? `<img src="${signature}" alt="Secretary signature">` : '<div class="blank"></div>'}</div></main></body></html>`
 }

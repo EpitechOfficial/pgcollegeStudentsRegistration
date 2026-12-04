@@ -8,7 +8,7 @@ import {
   loadFinancialClearanceDocument,
   type FinancialClearance,
 } from "../data/financialClearance";
-import { currentSession, formatNaira } from "../data/portal";
+import { currentSession, formatStudentAmount } from "../data/portal";
 import FlashToast from "./FlashToast";
 import { useFlashToast } from "./useFlashToast";
 
@@ -273,7 +273,7 @@ export default function FinancialClearanceDialog({
                                 {label}
                               </dt>
                               <dd className="mt-1 text-lg font-bold tabular-nums text-navy">
-                                {formatNaira(Number(value))}
+                                {formatStudentAmount(Number(value))}
                               </dd>
                             </div>
                           ))}

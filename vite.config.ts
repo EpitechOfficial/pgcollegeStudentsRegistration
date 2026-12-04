@@ -10,9 +10,22 @@ export default defineConfig(({ mode }) => {
       ? '/newregistrationportal/'
       : '/'
 
+  const base = env.VITE_PUBLIC_BASE_PATH || deploymentBase
+  const progressProxyPath = `${base.replace(/\/$/, '')}/_academy/student-progress`
+
   return {
-    base: env.VITE_PUBLIC_BASE_PATH || deploymentBase,
-    server: { port: 5174, strictPort: true },
+    base,
+    server: {
+      port: 5174,
+      strictPort: true,
+      proxy: {
+        [progressProxyPath]: {
+          target: 'http://127.0.0.1:8000',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(progressProxyPath, '/api/student-progress'),
+        },
+      },
+    },
     plugins: [react()],
   }
 })

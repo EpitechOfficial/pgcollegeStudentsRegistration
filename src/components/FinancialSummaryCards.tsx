@@ -1,6 +1,6 @@
 import { CheckCircle2, Receipt, Wallet } from "lucide-react";
 import type { FinancialSummary } from "../types";
-import { formatNaira } from "../data/portal";
+import { formatStudentAmount } from "../data/portal";
 
 interface FinancialSummaryCardsProps {
   data: FinancialSummary | null;
@@ -18,7 +18,7 @@ export default function FinancialSummaryCards({
       ? "Loading…"
       : amount === undefined
         ? "Unavailable"
-        : formatNaira(amount);
+        : formatStudentAmount(amount);
 
   const cards = [
     {
@@ -27,7 +27,7 @@ export default function FinancialSummaryCards({
       value: value(data?.totalFees),
       originalValue:
         !loading && data?.originalTotalFees != null
-          ? formatNaira(data.originalTotalFees)
+          ? formatStudentAmount(data.originalTotalFees)
           : null,
       subtext: data?.session ? `${data.session} Session` : "Current session",
       icon: Receipt,

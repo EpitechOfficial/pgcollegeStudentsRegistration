@@ -137,7 +137,7 @@ export const SERVICE_SECTIONS: ServiceSection[] = [
       { id: 'suspend-programme', label: 'Suspend Programme', icon: Landmark },
       { id: 'reactivation-suspension', label: 'Reactivate Suspended Programme', icon: FileText },
       { id: 'reactivation-lapsed', label: 'Reactivate Lapsed Programme', icon: FileText },
-      { id: 'clearance-form', label: 'Admission Clearance Form', icon: FileCheck },
+      { id: 'clearance-form', label: 'Admission Clearance Certificate', icon: FileCheck },
       { id: 'result-notification', label: 'Print Notification of Result', icon: Printer },
     ],
   },
@@ -239,6 +239,11 @@ export const TOTAL_SERVICE_COUNT = SERVICE_SECTIONS.reduce(
 /* ------------------------------------------------------------------ */
 /* Formatting helper                                                   */
 /* ------------------------------------------------------------------ */
-export function formatNaira(amount: number): string {
-  return `₦${amount.toLocaleString('en-NG')}`
+export function studentCurrencySymbol(): '₦' | '$' {
+  const nationality = authenticatedUser()?.nationality?.trim().toLowerCase()
+  return nationality && nationality !== 'nigeria' ? '$' : '₦'
+}
+
+export function formatStudentAmount(amount: number, options?: Intl.NumberFormatOptions): string {
+  return `${studentCurrencySymbol()}${amount.toLocaleString('en-NG', options)}`
 }

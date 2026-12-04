@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, LoaderCircle, RefreshCw, X } from "lucide-react";
-import { formatNaira } from "../data/portal";
+import { formatStudentAmount, studentCurrencySymbol } from "../data/portal";
 import {
   loadWalletHistory,
   walletTransactionDate,
@@ -153,7 +153,7 @@ export default function WalletHistoryDialog({
                 ["Application Number", selected.appno],
                 ["Transaction Type", selected.type],
                 ["Purpose", selected.purpose],
-                ["Amount", formatNaira(selected.amount)],
+                ["Amount", formatStudentAmount(selected.amount)],
                 ["Status", selected.status],
                 ["Payment ID", selected.pid],
                 ["Paystack Reference", selected.paystack_reference],
@@ -216,7 +216,7 @@ export default function WalletHistoryDialog({
               </button>
             </div>
             <p className="mb-3 text-xs text-slate-500">
-              Wallet balance: {formatNaira(balance)} . {total} transactions .
+              Wallet balance: {formatStudentAmount(balance)} . {total} transactions .
               Page {page} of {lastPage}
             </p>
             {visible.length ? (
@@ -229,7 +229,7 @@ export default function WalletHistoryDialog({
                         "Application No",
                         "Type",
                         "Purpose",
-                        "Amount (₦)",
+                        `Amount (${studentCurrencySymbol()})`,
                         "Status",
                         "Date / Time",
                         "Details",
@@ -248,7 +248,7 @@ export default function WalletHistoryDialog({
                         <td className="px-4 py-4 capitalize">{record.type}</td>
                         <td className="px-4 py-4">{record.purpose || "—"}</td>
                         <td className="whitespace-nowrap px-4 py-4 font-semibold tabular-nums">
-                          {formatNaira(record.amount)}
+                          {formatStudentAmount(record.amount)}
                         </td>
                         <td className="px-4 py-4">
                           <span

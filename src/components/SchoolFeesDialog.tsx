@@ -220,7 +220,7 @@ export default function SchoolFeesDialog({ onClose }: { onClose: () => void }) {
           >
             <fieldset disabled={!!loading}>
               <legend className="mb-3 text-sm font-semibold">
-                Are you also a staff member?
+                Are you a UI staff?
               </legend>
               <div className="flex flex-col gap-3">
                 {(["student", "staff"] as const).map((choice) => (
@@ -237,8 +237,8 @@ export default function SchoolFeesDialog({ onClose }: { onClose: () => void }) {
                       className="h-4 w-4 shrink-0 accent-[#0A2B4F]"
                     />
                     {choice === "student"
-                      ? "No, I am a student"
-                      : "Yes, I am a staff member"}
+                      ? "No"
+                      : "Yes"}
                   </label>
                 ))}
               </div>

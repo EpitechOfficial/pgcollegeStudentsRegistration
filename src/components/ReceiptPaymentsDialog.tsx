@@ -8,7 +8,7 @@ import {
   type PaymentRecord,
 } from "../data/payments";
 import { buildFeeDocument } from "../data/feeDocument";
-import { formatNaira } from "../data/portal";
+import { formatStudentAmount } from "../data/portal";
 import FlashToast from "./FlashToast";
 import { useFlashToast } from "./useFlashToast";
 
@@ -299,7 +299,7 @@ export default function ReceiptPaymentsDialog({
                 </div>
                 <p className="text-xs text-slate-500">
                   {visible.length} transactions ·{" "}
-                  {formatNaira(
+                  {formatStudentAmount(
                     visible
                       .filter((record) => record.status === "successful")
                       .reduce((sum, record) => sum + record.amount, 0),
@@ -372,10 +372,10 @@ export default function ReceiptPaymentsDialog({
                             {record.applicationNumber || "Not provided"}
                           </td>
                           <td className="whitespace-nowrap px-4 py-4 font-semibold tabular-nums">
-                            {formatNaira(record.amountCharged)}
+                            {formatStudentAmount(record.amountCharged)}
                           </td>
                           <td className="whitespace-nowrap px-4 py-4 font-semibold tabular-nums">
-                            {formatNaira(record.amount)}
+                            {formatStudentAmount(record.amount)}
                           </td>
                           <td className="px-4 py-4">{record.session}</td>
                           <td className="px-4 py-4">{record.invoiceNumber}</td>

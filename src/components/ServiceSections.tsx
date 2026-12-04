@@ -1,3 +1,4 @@
+import { formatStudentAmount } from "../data/portal";
 import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import {
@@ -56,6 +57,7 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
 interface ServiceSectionsProps {
   sections: ServiceSection[];
   sessionLapsed: boolean;
+  academyRequired?: boolean;
   enhancedStyle: boolean;
   onStyleChange: (enhanced: boolean) => void;
   /** Whether the student's info is currently locked via the Lock Up service */
@@ -146,6 +148,7 @@ function buildColumns(
 export default function ServiceSections({
   sections,
   sessionLapsed,
+  academyRequired = false,
   enhancedStyle,
   onStyleChange,
   infoLocked,
@@ -187,7 +190,7 @@ export default function ServiceSections({
       }
 
       const amount = access.amount
-        ? `${access.currency === "NGN" ? "₦" : `${access.currency} `}${access.amount.toLocaleString("en-NG")}`
+        ? formatStudentAmount(access.amount)
         : "the required fee";
       const result = await Swal.fire({
         icon: access.expired ? "warning" : "info",
@@ -218,7 +221,7 @@ export default function ServiceSections({
     }
   }
   const suspensionServiceAvailable =
-    !sessionLapsed && sections.some((section) => section.id === "process");
+    !academyRequired && !sessionLapsed && sections.some((section) => section.id === "process");
   const [reactivationAccess, setReactivationAccess] = useState<
     "checking" | "none" | "pending" | "approved" | "reactivated" | "unavailable"
   >(isDemoSession() ? "approved" : "checking");
@@ -313,7 +316,7 @@ export default function ServiceSections({
   }
 
   const suspensionRestricted =
-    !isDemoSession() && reactivationAccess === "approved";
+    !academyRequired && !isDemoSession() && reactivationAccess === "approved";
   const accessibleSections = suspensionRestricted
     ? sections
         .filter(

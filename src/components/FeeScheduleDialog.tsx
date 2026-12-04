@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LoaderCircle, Printer, Receipt, X } from "lucide-react";
-import { COLLEGE, formatNaira } from "../data/portal";
+import { COLLEGE, formatStudentAmount, studentCurrencySymbol } from "../data/portal";
 import { loadFeeSchedule, type FeeSchedule } from "../data/paymentsApi";
 import FlashToast from "./FlashToast";
 import { useFlashToast } from "./useFlashToast";
@@ -230,7 +230,7 @@ export default function FeeScheduleDialog({
                       scope="col"
                       className="whitespace-nowrap px-4 py-3 text-right font-semibold"
                     >
-                      Amount (₦)
+                      Amount ({studentCurrencySymbol()})
                     </th>
                   </tr>
                 </thead>
@@ -276,7 +276,7 @@ export default function FeeScheduleDialog({
         <div>
           <p className="text-2xs text-slate-500">Total session fees</p>
           <p className="text-lg font-bold tabular-nums text-navy">
-            {schedule ? formatNaira(total) : ""}
+            {schedule ? formatStudentAmount(total) : ""}
           </p>
         </div>
         <div className="flex items-center gap-3">

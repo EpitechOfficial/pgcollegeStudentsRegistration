@@ -43,6 +43,14 @@ export function object(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 export function courseList(value: unknown): CourseOption[] {
+  return parseCourses(value, true);
+}
+
+export function printableCourseList(value: unknown): Pick<CourseOption, "code" | "title" | "units">[] {
+  return parseCourses(value, false).map(({ code, title, units }) => ({ code, title, units }));
+}
+
+function parseCourses(value: unknown, requireType: boolean): CourseOption[] {
   if (!Array.isArray(value)) throw new Error("Invalid course list.");
   return value.map((entry) => {
     const row = object(entry);
@@ -50,12 +58,12 @@ export function courseList(value: unknown): CourseOption[] {
       ({ C: "Core", E: "Elective", R: "Required" } as Record<string, string>)[
         String(row.type)
       ] ?? row.type;
-    const units = Number(row.unit);
+    const units = Number(row.unit ?? row.units);
     const id = row.course_id ?? row.id;
     if (
       typeof row.course_code !== "string" ||
       typeof row.course_title !== "string" ||
-      !["Required", "Elective", "Core"].includes(String(type)) ||
+      (requireType && !["Required", "Elective", "Core"].includes(String(type))) ||
       !Number.isInteger(units) ||
       units < 0
     )

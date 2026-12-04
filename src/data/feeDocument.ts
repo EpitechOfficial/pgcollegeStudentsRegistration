@@ -1,4 +1,4 @@
-import { COLLEGE, currentStudent } from './portal'
+import { COLLEGE, currentStudent, formatStudentAmount, studentCurrencySymbol } from './portal'
 import { amountInWords } from './amountInWords'
 
 export interface ReceiptDetails {
@@ -51,7 +51,8 @@ export function buildFeeDocument(document: FeeDocument): string {
   const title = document.kind === 'invoice' ? 'Invoice' : 'Receipt'
   const color = DOCUMENT_COLORS[document.kind]
   const logo = escapeHtml(new URL('/brand/pgc-logo.png', window.location.origin).href)
-  const money = (amount: number) => escapeHtml(`₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)
+  const symbol = studentCurrencySymbol()
+  const money = (amount: number) => escapeHtml(formatStudentAmount(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
   const total = document.items.reduce((total, item) => total + item.amount, 0)
   const amount = money(total)
   const profile = document.receiptDetails ?? {}
@@ -132,9 +133,9 @@ ${document.demo ? '' : ''}
 <header class="header"><div class="brand"><img src="${logo}" alt="Postgraduate College logo"><p>${escapeHtml(COLLEGE.shortName)},<br>${escapeHtml(COLLEGE.university)},<br>Ibadan, Nigeria.</p></div><div class="title">Students' ${title}</div></header>
 <div class="metadata"><div><span>${title} No: <b>${escapeHtml(document.reference)}</b></span><span>Date: <b>${escapeHtml(new Date(document.createdAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }))}</b></span></div></div>
 ${document.kind === 'receipt' ? compactReceipt ? compactReceiptPanel : receiptPanel : `<section class="summary">${details}</section>`}
-<table><thead><tr>${document.kind === 'invoice' ? '<th>Item</th>' : ''}<th>${document.kind === 'receipt' ? 'Cost Item' : 'Description'}</th><th class="price">${document.kind === 'receipt' ? 'Amount (₦)' : 'Price'}</th></tr></thead><tbody>${rows}</tbody></table>
+<table><thead><tr>${document.kind === 'invoice' ? '<th>Item</th>' : ''}<th>${document.kind === 'receipt' ? 'Cost Item' : 'Description'}</th><th class="price">${document.kind === 'receipt' ? `Amount (${symbol})` : 'Price'}</th></tr></thead><tbody>${rows}</tbody></table>
 <div class="total"><span>${document.kind === 'receipt' ? 'Amount Paid' : 'Grand Total'}</span><span>${amount}</span></div>
-${document.kind === 'receipt' ? `<section class="summary" style="margin-top:20px;grid-template-columns:minmax(0,4fr) minmax(0,1fr)"><div><p>Amount in Words:</p><b>${escapeHtml(amountInWords(total))}</b></div><div><p>Bank Name:</p><b>${escapeHtml(profile.bankName || 'Not provided')}</b></div></section><div class="cashier">${profile.cashier ? `<b>${escapeHtml(profile.cashier)}</b><br>` : ''}Cashier</div>` : ''}
+${document.kind === 'receipt' ? `<section class="summary" style="margin-top:20px;grid-template-columns:minmax(0,4fr) minmax(0,1fr)"><div><p>Amount in Words:</p><b>${escapeHtml(amountInWords(total, symbol === "$"))}</b></div><div><p>Bank Name:</p><b>${escapeHtml(profile.bankName || 'Not provided')}</b></div></section><div class="cashier">${profile.cashier ? `<b>${escapeHtml(profile.cashier)}</b><br>` : ''}Cashier</div>` : ''}
 <footer class="note"><b>${document.kind === 'invoice' ? 'Payment information' : 'Payment confirmation'}</b><br>${document.kind === 'invoice' ? 'This invoice lists the full school fee charges for the session. Check your payment record for payments already made.<br>An invoice is not proof of payment.' : 'A receipt is issued only after payment has been confirmed.'}</footer>
 </article></main></body></html>`
 }

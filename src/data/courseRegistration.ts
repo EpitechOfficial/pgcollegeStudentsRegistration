@@ -3,6 +3,7 @@ import type { CourseOption } from '../types'
 import { rememberCourseForm } from './courseForms'
 import { isDemoSession } from './auth'
 import { courseRequest, courseList, object } from './courseApi'
+import { isCourseFreePhdProgramme } from './degree'
 
 const key = () => `pgc.course-registration.${currentStudent().applicationNumber}.${currentSession()}`
 const lockKey = () => `pgc.info-lock.${currentStudent().applicationNumber}`
@@ -15,6 +16,24 @@ export interface CourseRegistration {
   confirmed: boolean
   locked: boolean
   minimumUnits: number
+  maximumUnits?: number
+  rulesLabel?: string
+  projectRestriction?: { eligible: boolean; note: string; appliesFrom?: number; currentSessionCount?: number }
+}
+
+// Project courses are currently identified by their six units.
+export const isProjectCourse = (course: CourseOption) => course.units === 6
+
+export function selectionRuleError(
+  courses: CourseOption[],
+  rules: Pick<CourseRegistration, 'minimumUnits' | 'maximumUnits' | 'projectRestriction'>,
+  confirm: boolean,
+): string | undefined {
+  const units = courses.reduce((sum, course) => sum + course.units, 0)
+  if (rules.projectRestriction?.eligible === false && courses.some(isProjectCourse)) return 'Remove Project, Dissertation or Term Paper courses before saving.'
+  if (rules.maximumUnits !== undefined && units > rules.maximumUnits) return `Select no more than ${rules.maximumUnits} units.`
+  if (confirm && !courses.length) return 'Select at least one course before confirming.'
+  if (confirm && units < rules.minimumUnits) return `Select at least ${rules.minimumUnits} units before confirming.`
 }
 export async function loadCourseRegistration(signal: AbortSignal): Promise<CourseRegistration> {
   if (isDemoSession()) {
@@ -25,12 +44,26 @@ export async function loadCourseRegistration(signal: AbortSignal): Promise<Cours
   }
   const [available, registered] = await Promise.all([courseRequest('available', signal), courseRequest('registered', signal)])
   const courses = courseList(available.data)
+  const rules = available.registration_rules == null ? {} : object(available.registration_rules)
+  const limits = rules.unit_limits == null ? {} : object(rules.unit_limits)
+  const project = rules.project_restriction == null ? {} : object(rules.project_restriction)
   const saved = courseList(registered.data)
   const summary = object(registered.summary)
   if (typeof summary.locked !== 'boolean' || typeof summary.session !== 'string' || available.session !== summary.session) throw new Error('Course session information changed. Please reload.')
   for (const course of saved) if (!courses.some((entry) => entry.code === course.code)) courses.push(course)
   setInfoLocked(summary.locked)
-  return { session: summary.session, courses, selectedCodes: saved.map((course) => course.code), locked: summary.locked, confirmed: summary.locked, minimumUnits: 0 }
+  return {
+    session: summary.session, courses, selectedCodes: saved.map((course) => course.code), locked: summary.locked, confirmed: summary.locked,
+    minimumUnits: typeof limits.min === 'number' ? limits.min : 0,
+    maximumUnits: typeof limits.max === 'number' ? limits.max : undefined,
+    rulesLabel: typeof limits.label === 'string' ? limits.label : undefined,
+    projectRestriction: typeof project.eligible === 'boolean' ? {
+      eligible: project.eligible,
+      note: typeof project.note === 'string' ? project.note : '',
+      appliesFrom: typeof project.applies_from_session === 'number' ? project.applies_from_session : undefined,
+      currentSessionCount: typeof project.current_session_count === 'number' ? project.current_session_count : undefined,
+    } : undefined,
+  }
 }
 export async function saveCourseRegistration(courses: CourseOption[], confirm: boolean, signal: AbortSignal): Promise<void> {
   if (isDemoSession()) {
@@ -53,6 +86,12 @@ export async function confirmCourseRegistration(signal: AbortSignal): Promise<vo
     if (!courses.length) throw new Error('No courses registered. Please select courses before confirming.')
     await saveCourseRegistration(courses, true, signal)
   } else {
+    if (!isCourseFreePhdProgramme(currentStudent().degree)) {
+      const registration = await loadCourseRegistration(signal)
+      const selected = registration.courses.filter((course) => registration.selectedCodes.includes(course.code))
+      const violation = selectionRuleError(selected, registration, true)
+      if (violation) throw new Error(violation)
+    }
     await courseRequest('confirm', signal, {})
   }
   setInfoLocked(true)

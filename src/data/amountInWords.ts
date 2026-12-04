@@ -49,8 +49,8 @@ function words(value: number): string {
   }
   return "";
 }
-export function amountInWords(amount: number): string {
+export function amountInWords(amount: number, dollars = false): string {
   const kobo = Math.round(amount * 100);
   if (!Number.isSafeInteger(kobo) || kobo < 0) return "Not available";
-  return `${words(Math.floor(kobo / 100))} Naira${kobo % 100 ? ` and ${words(kobo % 100)} Kobo` : ""} Only`;
+  return `${words(Math.floor(kobo / 100))} ${dollars ? "Dollars" : "Naira"}${kobo % 100 ? ` and ${words(kobo % 100)} ${dollars ? "Cents" : "Kobo"}` : ""} Only`;
 }

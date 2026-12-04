@@ -8,7 +8,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { currentStudent, formatNaira } from "../data/portal";
+import { currentStudent, formatStudentAmount, studentCurrencySymbol } from "../data/portal";
 import { loadWalletBalance, startWalletDeposit } from "../data/wallet";
 import { isDemoSession } from "../data/auth";
 import FlashToast from "./FlashToast";
@@ -155,7 +155,7 @@ export default function WalletDepositDialog({
               <>
                 <p className="text-[10px] text-slate-500">Wallet balance</p>
                 <p className="text-base font-bold text-navy">
-                  {formatNaira(balance!)}
+                  {formatStudentAmount(balance!)}
                 </p>
                 <button
                   type="button"
@@ -182,7 +182,7 @@ export default function WalletDepositDialog({
                 Review Deposit
               </h3>
               <strong className="text-base text-navy">
-                {formatNaira(depositAmount)}
+                {formatStudentAmount(depositAmount)}
               </strong>
             </div>
             <p className="text-xs leading-5 text-slate-600">
@@ -197,7 +197,7 @@ export default function WalletDepositDialog({
               htmlFor="wallet-deposit-amount"
               className="text-xs font-semibold"
             >
-              Deposit Amount (₦)
+              Deposit Amount ({studentCurrencySymbol()})
             </label>
             <input
               id="wallet-deposit-amount"
@@ -218,7 +218,7 @@ export default function WalletDepositDialog({
                   onClick={() => setAmount(String(value))}
                   className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy hover:bg-slate-50"
                 >
-                  {formatNaira(value)}
+                  {formatStudentAmount(value)}
                 </button>
               ))}
             </div>

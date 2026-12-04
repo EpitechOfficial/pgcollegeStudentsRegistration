@@ -1,4 +1,4 @@
-import { STUDENT, currentStudent } from "./portal";
+import { STUDENT, currentStudent, formatStudentAmount } from "./portal";
 import { apiUrl } from "./api";
 import { restoreSession } from "./auth";
 
@@ -180,7 +180,7 @@ export function buildStaffFeeForm(review: StaffFeeReview): string {
         ? "Management has not approved this request. Please contact management for further guidance."
         : "Print and submit this form to management for internal approval. A school fee invoice will be available after approval.";
   const money = (value: number) =>
-    `₦${value.toLocaleString("en-NG", { minimumFractionDigits: 2 })}`;
+    formatStudentAmount(value, { minimumFractionDigits: 2 });
   const rebate = review.rebate_preview
     ? `<h2>Staff Rebate Preview</h2><div class="totals"><span>Original Fees <b>${money(review.rebate_preview.total_original)}</b></span><span>Amount Payable <b>${money(review.rebate_preview.total_rebated)}</b></span></div>`
     : "";

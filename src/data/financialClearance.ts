@@ -1,6 +1,6 @@
 import { isDemoSession } from './auth'
 import { paymentAmount, paymentObject, paymentsRequest } from './paymentsApi'
-import { COLLEGE, CURRENT_SESSION, SCHOOL_FEE_ITEMS, STUDENT } from './portal'
+import { COLLEGE, CURRENT_SESSION, SCHOOL_FEE_ITEMS, STUDENT, formatStudentAmount, studentCurrencySymbol } from './portal'
 import type { ReceiptDetails } from './feeDocument'
 import { loadApplicationApplicant } from './applicationDocuments'
 
@@ -112,7 +112,7 @@ export async function loadFinancialClearanceDocument(signal: AbortSignal, invoic
       supervisor: text(student, 'supervisor'),
       firstRegistrationSession: text(student, 'first_reg_session'),
     },
-    passportUrl: text(data, 'passport_url') || text(student, 'passport_url') || applicant?.passportPhotoUrl || null,
+    passportUrl: applicant?.passportPhotoUrl || null,
     clearedAt: text(data, 'date_paid') || null,
     signatureUrl: text(data, 'signature_url') || null,
     status: text(data, 'clearance_status'),
@@ -142,7 +142,7 @@ export function buildFinancialClearanceDocument(record: FinancialClearance, demo
   const student = record.student
   const totals = clearanceTotals(record)
   const issued = !demo && (record.status ? record.status.toLowerCase() === 'cleared' : totals.balance === 0)
-  const money = (value: number) => `₦${value.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const money = (value: number) => formatStudentAmount(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const brand = new URL(`${import.meta.env.BASE_URL}brand/`, window.location.origin)
   const field = (label: string, value?: string) => `<div class="field"><span>${escapeHtml(label)}:</span><b>${escapeHtml(value || 'Not provided')}</b></div>`
   const details = [
@@ -163,8 +163,8 @@ export function buildFinancialClearanceDocument(record: FinancialClearance, demo
 </style></head><body><main class="document">${!issued ? `` : ''}
 <header><img src="${escapeHtml(new URL('pgc-logo.png', brand).href)}" alt="Postgraduate College logo"><div><h1>UNIVERSITY OF IBADAN, IBADAN, NIGERIA</h1><p><b>${escapeHtml(COLLEGE.shortName.toUpperCase())}</b></p><h2>Financial Clearance Form</h2></div><img src="${escapeHtml(new URL('ui-logo.png', brand).href)}" alt="University of Ibadan logo"></header>
 <div class="meta">${field('Application No', student.applicationNumber)}${field('Matriculation No', student.matric)}${field('Session', record.session)}</div>
-<div class="biodata"><div>${details}</div><div class="passport">${passport ? `<img src="${passport}" alt="Student passport">` : 'Passport not provided'}</div></div>
-<table><thead><tr><th>Cost Item</th><th>Amount (₦)</th></tr></thead><tbody>${record.items.map((item) => `<tr><td>${escapeHtml(item.description)}</td><td>${money(item.amount)}</td></tr>`).join('')}</tbody><tfoot><tr><th>TOTAL</th><td>${money(totals.total)}</td></tr></tfoot></table>
+<div class="biodata"><div>${details}</div><div class="passport"><img src="${passport || 'data:image/png;base64,'}" alt="Student passport"></div></div>
+<table><thead><tr><th>Cost Item</th><th>Amount (${studentCurrencySymbol()})</th></tr></thead><tbody>${record.items.map((item) => `<tr><td>${escapeHtml(item.description)}</td><td>${money(item.amount)}</td></tr>`).join('')}</tbody><tfoot><tr><th>TOTAL</th><td>${money(totals.total)}</td></tr></tfoot></table>
 <div class="position"><span>Confirmed payments: <b>${money(totals.paid)}</b></span><span>Outstanding balance: <b>${money(totals.balance)}</b></span></div>
 ${record.acceptanceFee ? `<div class="position"><span>Acceptance fee: <b>${money(record.acceptanceFee.total)}</b></span><span>Paid: <b>${money(record.acceptanceFee.paid)}</b></span><span>Outstanding: <b>${money(record.acceptanceFee.balance)}</b></span></div>` : ''}
 <div class="signature"><p><b>${escapeHtml(record.signatory?.title || 'Secretary Postgraduate School')}</b></p>${record.signatory?.name ? `<p><b>${escapeHtml(record.signatory.name)}</b></p>` : ''}${record.signatory?.credentials ? `<p>${escapeHtml(record.signatory.credentials)}</p>` : ''}<p>Sign below with Date<br>${issued && record.clearedAt ? ` (${escapeHtml(new Date(record.clearedAt).toLocaleString('en-NG', { timeZone: 'Africa/Lagos' }))})` : ''}</p>${signature ? `<img src="${signature}" alt="Secretary signature">` : '<div class="blank"></div>'}</div>

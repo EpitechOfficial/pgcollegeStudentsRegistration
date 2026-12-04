@@ -17,7 +17,7 @@ import WelcomeBanner from '../components/WelcomeBanner'
 import PortalFooter from '../components/PortalFooter'
 import SupportChat from '../components/SupportChat'
 import { useLogout } from '../components/useLogout'
-import { loadCourseRegistration, saveCourseRegistration } from '../data/courseRegistration'
+import { isProjectCourse, loadCourseRegistration, saveCourseRegistration, selectionRuleError, type CourseRegistration } from '../data/courseRegistration'
 import { isDemoSession } from '../data/auth'
 import CourseFormsDialog from '../components/CourseFormsDialog'
 import FlashToast from '../components/FlashToast'
@@ -33,6 +33,12 @@ type TypeFilter = 'All' | CourseType
 
 const TYPE_FILTERS: TypeFilter[] = ['All', 'Core', 'Elective', 'Required']
 const secondary = 'inline-flex items-center justify-center gap-2 rounded-xl border border-navy/20 bg-navy/5 px-4 py-2.5 text-xs font-semibold text-navy hover:bg-navy/10 disabled:opacity-50'
+
+const ordinalRules = new Intl.PluralRules('en', { type: 'ordinal' })
+function formatOrdinal(value: number): string {
+  const suffixes: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'st', two: 'nd', few: 'rd' }
+  return `${value}${suffixes[ordinalRules.select(value)] ?? 'th'}`
+}
 
 
 export default function RegisterCoursesPage() {
@@ -54,7 +60,7 @@ export default function RegisterCoursesPage() {
   const [selectionSaved, setSelectionSaved] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [catalogue, setCatalogue] = useState<CourseOption[]>([])
-  const [minimumUnits, setMinimumUnits] = useState(0)
+  const [rules, setRules] = useState<Pick<CourseRegistration, 'minimumUnits' | 'maximumUnits' | 'rulesLabel' | 'projectRestriction'>>({ minimumUnits: 0 })
   const [locked, setLocked] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
@@ -67,7 +73,7 @@ export default function RegisterCoursesPage() {
   useEffect(() => {
     const controller = new AbortController()
     void loadCourseRegistration(controller.signal).then((record) => {
-      if (!controller.signal.aborted) { setSession(record.session); setCatalogue(record.courses); setSelected(new Set(record.selectedCodes)); setConfirmed(record.confirmed); setSelectionSaved(true); setLocked(record.locked); setMinimumUnits(record.minimumUnits) }
+      if (!controller.signal.aborted) { setSession(record.session); setCatalogue(record.courses); setSelected(new Set(record.selectedCodes)); setConfirmed(record.confirmed); setSelectionSaved(true); setLocked(record.locked); setRules(record) }
     }).catch((error) => { if (!controller.signal.aborted) { setLoadError(true); showToast('error', error instanceof Error ? error.message : 'Unable to load course registration. Please try again.') } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => { controller.abort(); controllerRef.current?.abort() }
@@ -90,9 +96,18 @@ export default function RegisterCoursesPage() {
   )
   const totalUnits = selectedCourses.reduce((sum, course) => sum + course.units, 0)
 
+  const draftViolation = selectionRuleError(selectedCourses, rules, false)
+  const confirmViolation = selectionRuleError(selectedCourses, rules, true)
+
   /** Toggling invalidates a previous confirmation — the selection changed. */
   const toggleCourse = useCallback((code: string) => {
     if (locked || loading || loadError || busy.current) return
+    const course = catalogue.find((entry) => entry.code === code)
+    if (!course) return
+    if (!selected.has(code)) {
+      const violation = selectionRuleError([...selectedCourses, course], rules, false)
+      if (violation) { showToast('warning', violation); return }
+    }
     setSelected((prev) => {
       const next = new Set(prev)
       if (next.has(code)) {
@@ -104,12 +119,12 @@ export default function RegisterCoursesPage() {
     })
     setConfirmed(false)
     setSelectionSaved(false)
-  }, [locked, loading, loadError])
+  }, [catalogue, selected, selectedCourses, rules, showToast, locked, loading, loadError])
 
   async function save(confirm: boolean) {
     if (busy.current || locked || loading || loadError) return
-    if (confirm && selectedCourses.length === 0) { showToast('error', 'Select at least one course before confirming.'); return }
-    if (confirm && totalUnits < minimumUnits) { showToast('error', `Select at least ${minimumUnits} units before confirming.`); return }
+    const violation = confirm ? confirmViolation : draftViolation
+    if (violation) { showToast('error', violation); return }
     busy.current = true; setAction(confirm ? 'confirm' : 'draft')
     const controller = new AbortController(); controllerRef.current = controller
     try {
@@ -119,8 +134,7 @@ export default function RegisterCoursesPage() {
     finally { busy.current = false; if (!controller.signal.aborted) setAction(null) }
   }
   function requestConfirmation() {
-    if (selectedCourses.length === 0) { showToast('error', 'Select at least one course before confirming.'); return }
-    if (totalUnits < minimumUnits) { showToast('error', `Select at least ${minimumUnits} units before confirming.`); return }
+    if (confirmViolation) { showToast('error', confirmViolation); return }
     if (!selectionSaved) { showToast('error', 'Save your course selection before confirming.'); return }
     setConfirmOpen(true)
   }
@@ -172,7 +186,26 @@ export default function RegisterCoursesPage() {
           </span>}
         </div>
 
-        <p className="mb-4 text-xs text-slate-500">{minimumUnits > 0 && `Minimum registration: ${minimumUnits} units. `}{locked ? 'Your confirmed selection is now read-only.' : demo ? 'Demo selections are saved on this device only.' : 'Save your selection before confirming. Confirmation locks registration; only Management can unlock it.'}</p>
+        {!loading && !loadError && (rules.minimumUnits > 0 || rules.maximumUnits !== undefined || rules.projectRestriction) && (
+          <section aria-label="Registration rules" className="mb-4 rounded-xl border border-navy/15 bg-white p-4 text-sm text-navy">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-semibold">Registration rules</h2>
+              {rules.rulesLabel && <span className="rounded-full bg-navy/5 px-2.5 py-1 text-xs">{rules.rulesLabel}</span>}
+            </div>
+            <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+              {rules.minimumUnits > 0 && <div><dt className="text-xs text-slate-600">Minimum units</dt><dd className="font-semibold">{rules.minimumUnits}</dd></div>}
+              {rules.maximumUnits !== undefined && <div><dt className="text-xs text-slate-600">Maximum units</dt><dd className="font-semibold">{rules.maximumUnits}</dd></div>}
+            </dl>
+            {rules.projectRestriction && (
+              <div className="mt-3 border-t border-slate-200 pt-3">
+                <p className="font-semibold">{rules.projectRestriction.eligible ? "Project courses available" : "Project courses unavailable this session"}</p>
+                {rules.projectRestriction.note && <p className="mt-1 text-slate-600">{rules.projectRestriction.note}</p>}
+                {rules.projectRestriction.currentSessionCount !== undefined && <p className="mt-1 text-xs text-slate-600">Current session of study: {formatOrdinal(rules.projectRestriction.currentSessionCount)}</p>}
+              </div>
+            )}
+          </section>
+        )}
+        <p className="mb-4 text-xs text-slate-500">{locked ? 'Your confirmed selection is now read-only.' : demo ? 'Demo selections are saved on this device only.' : 'Save your selection before confirming. Confirmation locks registration; only Management can unlock it.'}</p>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
           {/* ==================== Available courses ==================== */}
           <section
@@ -270,7 +303,7 @@ export default function RegisterCoursesPage() {
                           <input
                             type="checkbox"
                             checked={isSelected}
-                            disabled={locked || loading || loadError || !!action}
+                            disabled={locked || loading || loadError || !!action || (!selected.has(course.code) && rules.projectRestriction?.eligible === false && isProjectCourse(course))}
                             onChange={() => toggleCourse(course.code)}
                             aria-label={`Select ${course.code} ${course.title}`}
                             className="h-4 w-4 cursor-pointer rounded border-[#CCCCCC] text-[#0A2B4F] focus:ring-2 focus:ring-[#0A2B4F]/25"
@@ -279,7 +312,7 @@ export default function RegisterCoursesPage() {
                         <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-[#212529]">
                           {course.code}
                         </td>
-                        <td className="px-4 py-3 text-xs text-[#212529]">{course.title}</td>
+                        <td className="px-4 py-3 text-xs text-[#212529]">{course.title.toUpperCase()}{rules.projectRestriction?.eligible === false && isProjectCourse(course) && <span className="mt-1 block text-amber-800">Unavailable this session</span>}</td>
                         <td className="px-4 py-3">
                           <span
                             className={`inline-flex rounded-md px-1.5 py-0.5 text-2xs font-semibold ${
@@ -374,7 +407,7 @@ export default function RegisterCoursesPage() {
               <button
                 type="button"
                 onClick={() => void save(false)}
-                disabled={loading || loadError || locked || !!action || selectionSaved}
+                disabled={loading || loadError || locked || !!action || selectionSaved || !!draftViolation}
                 aria-busy={action === 'draft'}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0A2B4F] text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#12335A] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
               >
@@ -385,7 +418,7 @@ export default function RegisterCoursesPage() {
               <button
                 type="button"
                 onClick={requestConfirmation}
-                disabled={selectedCourses.length === 0 || !selectionSaved || loading || loadError || locked || !!action || confirmed}
+                disabled={!!confirmViolation || !selectionSaved || loading || loadError || locked || !!action || confirmed}
                 aria-busy={action === 'confirm'}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#0A2B4F]/20 bg-white text-sm font-semibold text-[#0A2B4F] transition-colors hover:bg-[#0A2B4F]/5 disabled:cursor-not-allowed disabled:opacity-60"
               >
@@ -393,6 +426,7 @@ export default function RegisterCoursesPage() {
                 {action === 'confirm' ? 'Confirming…' : 'Confirm selection'}
               </button>
 
+              {!locked && selectedCourses.length > 0 && confirmViolation && <p role="status" className="text-center text-xs text-amber-800">{confirmViolation}</p>}
               {!selectionSaved && selectedCourses.length > 0 && <p className="text-center text-2xs font-medium text-amber-700">Save your changes before confirming.</p>}
 
               <button
