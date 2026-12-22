@@ -23,7 +23,9 @@ export default function FinancialSummaryCards({
   const cards = [
     {
       id: "total-fees",
-      label: "Total Fees",
+      label: !loading && data?.sessionPaid !== undefined
+        ? data.sessionPaid ? "Session Paid" : "Session Due"
+        : "Total Fees",
       value: value(data?.totalFees),
       originalValue:
         !loading && data?.originalTotalFees != null
@@ -39,7 +41,7 @@ export default function FinancialSummaryCards({
     },
     {
       id: "amount-paid",
-      label: "Amount Paid",
+      label: "Total Amount Paid",
       value: value(data?.amountPaid),
       originalValue: null,
       subtext: "All school fee payments",

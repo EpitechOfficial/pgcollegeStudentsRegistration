@@ -26,7 +26,7 @@ const date = (value: string | null) =>
         hour: "2-digit",
         minute: "2-digit",
       })
-    : "Not provided";
+    : "";
 
 export default function ReceiptPaymentsDialog({
   onClose,
@@ -223,7 +223,7 @@ export default function ReceiptPaymentsDialog({
             {selected
               ? `${selected.receiptNumber} · ${selected.session}`
               : history
-                ? "All school fee, application fee and acceptance fee transactions."
+                ? ""
                 : "Select a successful school fee payment to preview and print its receipt."}
           </p>
         </div>
@@ -369,7 +369,7 @@ export default function ReceiptPaymentsDialog({
                       {visible.map((record) => (
                         <tr key={record.id} className="hover:bg-slate-50">
                           <td className="px-4 py-4">
-                            {record.applicationNumber || "Not provided"}
+                            {record.applicationNumber || "-"}
                           </td>
                           <td className="whitespace-nowrap px-4 py-4 font-semibold tabular-nums">
                             {formatStudentAmount(record.amountCharged)}

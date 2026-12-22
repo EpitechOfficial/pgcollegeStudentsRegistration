@@ -191,6 +191,9 @@ export default function RegisterCoursesPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-semibold">Registration rules</h2>
               {rules.rulesLabel && <span className="rounded-full bg-navy/5 px-2.5 py-1 text-xs">{rules.rulesLabel}</span>}
+              {rules.projectRestriction?.currentSessionCount !== undefined && (
+                <p className="w-full text-xs text-slate-600 sm:ml-auto sm:w-auto">Current session of study: <span className="font-semibold text-navy">{formatOrdinal(rules.projectRestriction.currentSessionCount)}</span></p>
+              )}
             </div>
             <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
               {rules.minimumUnits > 0 && <div><dt className="text-xs text-slate-600">Minimum units</dt><dd className="font-semibold">{rules.minimumUnits}</dd></div>}
@@ -198,14 +201,12 @@ export default function RegisterCoursesPage() {
             </dl>
             {rules.projectRestriction && (
               <div className="mt-3 border-t border-slate-200 pt-3">
-                <p className="font-semibold">{rules.projectRestriction.eligible ? "Project courses available" : "Project courses unavailable this session"}</p>
-                {rules.projectRestriction.note && <p className="mt-1 text-slate-600">{rules.projectRestriction.note}</p>}
-                {rules.projectRestriction.currentSessionCount !== undefined && <p className="mt-1 text-xs text-slate-600">Current session of study: {formatOrdinal(rules.projectRestriction.currentSessionCount)}</p>}
+                <p className="text-slate-600"><span className="font-semibold text-navy">{rules.projectRestriction.eligible ? "Project courses available:" : "Project courses unavailable this session:"}</span>{rules.projectRestriction.note && ` ${rules.projectRestriction.note}`}</p>
               </div>
             )}
           </section>
         )}
-        <p className="mb-4 text-xs text-slate-500">{locked ? 'Your confirmed selection is now read-only.' : demo ? 'Demo selections are saved on this device only.' : 'Save your selection before confirming. Confirmation locks registration; only Management can unlock it.'}</p>
+        <p className={`mb-4 text-xs ${locked || demo ? 'text-slate-500' : 'text-center font-semibold text-red-700 motion-safe:animate-pulse'}`}>{locked ? 'Your confirmed selection is now read-only.' : demo ? 'Demo selections are saved on this device only.' : 'Save your selection before confirming. Confirmation locks registration. Unlocking attracts a fee after Management approval.'}</p>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
           {/* ==================== Available courses ==================== */}
           <section
@@ -465,7 +466,7 @@ export default function RegisterCoursesPage() {
 
       <FlashToast toast={toast} onDismiss={dismissToast} />
       {printOpen && <CourseFormsDialog onClose={() => setPrintOpen(false)} />}
-      {confirmOpen && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#071D36]/65 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmOpen(false) }}><div role="alertdialog" aria-modal="true" aria-labelledby="confirm-course-title" aria-describedby="confirm-course-description" className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-700"><TriangleAlert className="h-7 w-7" /></div><h2 id="confirm-course-title" className="mt-4 text-xl font-bold text-[#212529]">Confirm course registration?</h2><p id="confirm-course-description" className="mt-2 text-sm leading-6 text-[#495057]">This action is final. After confirmation, you cannot add or remove courses unless the Management unlocks your registration.</p><div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center"><button type="button" onClick={() => setConfirmOpen(false)} className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-[#212529] hover:bg-slate-50">Review Courses</button><button type="button" onClick={() => { setConfirmOpen(false); void save(true) }} className="rounded-xl bg-[#0A2B4F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#12335A]">Yes, Confirm and Lock</button></div></div></div>}
+      {confirmOpen && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#071D36]/65 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmOpen(false) }}><div role="alertdialog" aria-modal="true" aria-labelledby="confirm-course-title" aria-describedby="confirm-course-description" className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-700"><TriangleAlert className="h-7 w-7" /></div><h2 id="confirm-course-title" className="mt-4 text-xl font-bold text-[#212529]">Confirm course registration?</h2><p id="confirm-course-description" className="mt-2 text-sm leading-6 text-[#495057]">This action is final. After confirmation, you cannot add or remove courses until your registration is unlocked. Unlocking attracts a fee after Management approval.</p><div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center"><button type="button" onClick={() => setConfirmOpen(false)} className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-[#212529] hover:bg-slate-50">Review Courses</button><button type="button" onClick={() => { setConfirmOpen(false); void save(true) }} className="rounded-xl bg-[#0A2B4F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#12335A]">Yes, Confirm and Lock</button></div></div></div>}
     </div>
   )
 }

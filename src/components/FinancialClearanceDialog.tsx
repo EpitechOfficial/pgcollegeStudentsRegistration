@@ -244,7 +244,7 @@ export default function FinancialClearanceDialog({
                               Application No:{" "}
                               <span className="font-semibold text-navy">
                                 {record.student.applicationNumber ||
-                                  "Not provided"}
+                                  ""}
                               </span>
                             </p>
                             {record.invoiceNumber && (

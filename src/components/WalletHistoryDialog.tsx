@@ -163,7 +163,7 @@ export default function WalletHistoryDialog({
                 <div key={label}>
                   <dt className="text-xs text-slate-500">{label}</dt>
                   <dd className="mt-1 break-words text-sm font-semibold">
-                    {value || "Not provided"}
+                    {value || "-"}
                   </dd>
                 </div>
               ))}

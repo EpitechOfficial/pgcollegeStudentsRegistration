@@ -436,7 +436,7 @@ export default function SuspensionDialog({
                 {field(
                   "firstRegistration",
                   "Session/Date of First Registration",
-                  { required: false, placeholder: "Not provided" },
+                  { required: false, placeholder: "-" },
                 )}
                 {field("semesters", "Total No of Semesters Already Completed", {
                   placeholder: "e.g. 2 or Nil",

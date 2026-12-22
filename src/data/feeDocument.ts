@@ -72,7 +72,7 @@ export function buildFeeDocument(document: FeeDocument): string {
     ['Telephone', profile.telephone], ['E-mail address', profile.email],
     ['Faculty', profile.faculty], ['Department', profile.department],
     ['Degree/Diploma', profile.degree], ['Mode of Study', profile.modeOfStudy],
-    ['Field of Interest', profile.fieldOfInterest], ['Supervisor', profile.supervisor],
+    ['Specialisation', profile.fieldOfInterest], ['Supervisor', profile.supervisor],
     ['Session of First Registration', profile.firstRegistrationSession],
   ] : [
     ['Name', profile.fullName || student.name], ['Application Number', profile.applicationNumber || student.applicationNumber],
@@ -80,9 +80,9 @@ export function buildFeeDocument(document: FeeDocument): string {
     ['Department', profile.department || student.department], ['Degree', profile.degree || student.degree],
     ['Mode of Study', profile.modeOfStudy || student.modeOfStudy], ['Programme', profile.programme || student.programme],
   ]
-  const detailGrid = (fields: (string | undefined)[][]) => fields.map(([label, value]) => `<div><p>${escapeHtml(label!)}:</p><b>${escapeHtml(value || 'Not provided')}</b></div>`).join('')
+  const detailGrid = (fields: (string | undefined)[][]) => fields.map(([label, value]) => `<div><p>${escapeHtml(label!)}:</p><b>${escapeHtml(value || '-')}</b></div>`).join('')
   const details = detailGrid(studentDetails)
-  const compactFields = (fields: (string | undefined)[][]) => fields.map(([label, value]) => `<div class="detail-row"><span>${escapeHtml(label!)}:</span><b>${escapeHtml(value || 'Not provided')}</b></div>`).join('')
+  const compactFields = (fields: (string | undefined)[][]) => fields.map(([label, value]) => `<div class="detail-row"><span>${escapeHtml(label!)}:</span><b>${escapeHtml(value || '-')}</b></div>`).join('')
   const receiptPanel = `<section class="receipt-details"><div class="detail-group"><h3>Student Details</h3>${compactFields(studentDetails)}</div><div class="detail-group"><h3>Payment Details</h3>${compactFields([
     ['Date/time Paid', new Date(document.createdAt).toLocaleString('en-NG', { timeZone: 'Africa/Lagos' })],
     ['Session', document.session], ['P.G. Reg. Number', profile.applicationNumber],
@@ -91,7 +91,7 @@ export function buildFeeDocument(document: FeeDocument): string {
   ])}</div></section>`
   const compactReceiptPanel = `<section class="summary compact-receipt-summary">
     <div><p>Student Name:</p><b>${escapeHtml(studentName)}</b></div>
-    <div><p>Application Number:</p><b>${escapeHtml(profile.applicationNumber || student.applicationNumber || 'Not provided')}</b></div>
+    <div><p>Application Number:</p><b>${escapeHtml(profile.applicationNumber || student.applicationNumber || '-')}</b></div>
     <div><p>Invoice For:</p><b>${escapeHtml(invoicePurpose)}</b></div>
   </section>`
   const rows = document.items.map((item, index) => `<tr>${document.kind === 'invoice' ? `<td>${index + 1}</td>` : ''}<td>${escapeHtml(item.description)}</td><td class="price">${money(item.amount)}</td></tr>`).join('')
@@ -108,6 +108,8 @@ body{margin:0;background:#f4f6fb;color:#172033;font-family:Arial,sans-serif;font
 .brand img{width:64px;height:64px;object-fit:contain}
 .brand p{margin:0;font-size:12px;line-height:1.5;text-transform:uppercase;font-weight:bold}
 .title{display:flex;align-items:center;justify-content:flex-end;padding:18px;align-self:stretch;width:52%;background:${color};color:white;font-size:38px;font-weight:800;text-transform:uppercase}
+.header.receipt-header .brand p{font-size:16px}
+.header.receipt-header .title{width:auto;flex:0 0 auto;padding:18px 36px;white-space:nowrap}
 .metadata{display:flex;justify-content:flex-end;margin:10px 0}
 .metadata div{display:flex;flex-wrap:wrap;gap:10px 20px;max-width:100%;background:${color};color:white;padding:12px 16px;border-radius:0 0 0 8px;overflow-wrap:anywhere}
 .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border:1px solid #e5e7eb;border-radius:6px;padding:16px;margin-bottom:8px}
@@ -128,14 +130,15 @@ thead,.total{background:${color};color:white}.price{text-align:right;white-space
 @media screen and (max-width:640px){.receipt-details{grid-template-columns:1fr;gap:12px}.detail-group+ .detail-group{border-left:0;border-top:1px solid #e5e7eb;padding:10px 0 0}.detail-row{grid-template-columns:minmax(110px,40%) minmax(0,1fr)}}
 @media(max-width:540px){.container{padding:8px;margin:0}.document{padding:12px}.brand{padding:12px;gap:8px}.brand img{width:42px;height:42px}.brand p{font-size:10px}.title{font-size:22px}.summary{grid-template-columns:1fr;gap:12px}.total{width:100%}th,td{padding:10px 6px}}
 @media print{body{background:white}.container{margin:0;max-width:none;padding:0}.document{box-shadow:none;border:0}.summary{grid-template-columns:repeat(3,minmax(0,1fr))}.total{width:55%}}
+@media(max-width:540px){.header.receipt-header .brand p{font-size:11px}.header.receipt-header .title{padding:12px;font-size:20px}}
 </style></head><body><main class="container"><article class="document">
 ${document.demo ? '' : ''}
-<header class="header"><div class="brand"><img src="${logo}" alt="Postgraduate College logo"><p>${escapeHtml(COLLEGE.shortName)},<br>${escapeHtml(COLLEGE.university)},<br>Ibadan, Nigeria.</p></div><div class="title">Students' ${title}</div></header>
+<header class="header${document.kind === 'receipt' ? ' receipt-header' : ''}"><div class="brand"><img src="${logo}" alt="Postgraduate College logo"><p>${escapeHtml(COLLEGE.shortName)},<br>${escapeHtml(COLLEGE.university)},<br>Ibadan, Nigeria.</p></div><div class="title">${title}</div></header>
 <div class="metadata"><div><span>${title} No: <b>${escapeHtml(document.reference)}</b></span><span>Date: <b>${escapeHtml(new Date(document.createdAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }))}</b></span></div></div>
 ${document.kind === 'receipt' ? compactReceipt ? compactReceiptPanel : receiptPanel : `<section class="summary">${details}</section>`}
 <table><thead><tr>${document.kind === 'invoice' ? '<th>Item</th>' : ''}<th>${document.kind === 'receipt' ? 'Cost Item' : 'Description'}</th><th class="price">${document.kind === 'receipt' ? `Amount (${symbol})` : 'Price'}</th></tr></thead><tbody>${rows}</tbody></table>
 <div class="total"><span>${document.kind === 'receipt' ? 'Amount Paid' : 'Grand Total'}</span><span>${amount}</span></div>
-${document.kind === 'receipt' ? `<section class="summary" style="margin-top:20px;grid-template-columns:minmax(0,4fr) minmax(0,1fr)"><div><p>Amount in Words:</p><b>${escapeHtml(amountInWords(total, symbol === "$"))}</b></div><div><p>Bank Name:</p><b>${escapeHtml(profile.bankName || 'Not provided')}</b></div></section><div class="cashier">${profile.cashier ? `<b>${escapeHtml(profile.cashier)}</b><br>` : ''}Cashier</div>` : ''}
+${document.kind === 'receipt' ? `<section class="summary" style="margin-top:20px;grid-template-columns:minmax(0,4fr) minmax(0,1fr)"><div><p>Amount in Words:</p><b>${escapeHtml(amountInWords(total, symbol === "$"))}</b></div><div><p>Bank Name:</p><b>${escapeHtml(profile.bankName || '-')}</b></div></section><div class="cashier">${profile.cashier ? `<b>${escapeHtml(profile.cashier)}</b><br>` : ''}Cashier</div>` : ''}
 <footer class="note"><b>${document.kind === 'invoice' ? 'Payment information' : 'Payment confirmation'}</b><br>${document.kind === 'invoice' ? 'This invoice lists the full school fee charges for the session. Check your payment record for payments already made.<br>An invoice is not proof of payment.' : 'A receipt is issued only after payment has been confirmed.'}</footer>
 </article></main></body></html>`
 }

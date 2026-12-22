@@ -144,7 +144,7 @@ export function buildNotificationResultDocument(data: NotificationResultData = D
     return `<div class="office-block"><strong>${escapeHtml(officer.title)}</strong><p>${escapeHtml(officer.name)}</p>${officer.credentials ? `<p class="credentials">${formatCredentials(officer.credentials)}</p>` : ''}${contacts.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}</div>`
   }).join('')
   const date = (value?: string) => {
-    if (!value) return 'Not provided'
+    if (!value) return '-'
     const parsed = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value)
     return escapeHtml(Number.isFinite(parsed.getTime()) ? parsed.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }) : value)
   }

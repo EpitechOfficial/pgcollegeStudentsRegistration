@@ -196,8 +196,8 @@ export default function ServiceSections({
         icon: access.expired ? "warning" : "info",
         title: access.expired ? "Document access has expired" : "Payment required",
         html: access.expired
-          ? `<p>Your previous access period ended${access.expiresAt ? ` on <strong>${new Date(access.expiresAt).toLocaleString("en-NG")}</strong>` : ""}.</p><p>One renewal payment unlocks all Application Documents for another <strong>48 hours</strong>.</p>`
-          : `<p>Pay <strong>${amount}</strong> once to unlock all Application Documents.</p><p class="swal2-small">You can view and print every document for <strong>48 hours</strong> after payment is confirmed.</p>`,
+          ? `<p>Your previous access period ended${access.expiresAt ? ` on <strong>${new Date(access.expiresAt).toLocaleString("en-NG")}</strong>` : ""}.</p><p>One renewal payment unlocks all Application Documents for another <strong>5 days</strong>.</p>`
+          : `<p>Pay <strong>${amount}</strong> once to unlock all Application Documents.</p><p class="swal2-small">You can view and print every document for <strong>5 days</strong> after payment is confirmed.</p>`,
         showCancelButton: true,
         confirmButtonText: access.expired ? "Renew Access" : "Proceed to Payment",
         cancelButtonText: "Not Now",

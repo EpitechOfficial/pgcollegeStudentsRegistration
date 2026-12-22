@@ -14,6 +14,7 @@ export interface Student {
 
 export interface FinancialSummary {
   totalFees: number
+  sessionPaid?: boolean
   originalTotalFees?: number | null
   amountPaid: number
   walletBalance: number

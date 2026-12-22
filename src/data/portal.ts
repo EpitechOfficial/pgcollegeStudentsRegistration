@@ -58,7 +58,7 @@ export function currentStudent(): Student {
   if (!user || isDemoSession()) return STUDENT
 
   const profile = user.programme
-  const stringValue = (value: unknown) => typeof value === 'string' && value.trim() ? value.trim() : 'Not provided'
+  const stringValue = (value: unknown) => typeof value === 'string' && value.trim() ? value.trim() : '-'
   return {
     name: stringValue(user.name),
     nameForForms: stringValue(user.nameForForms),
@@ -118,6 +118,7 @@ export const SCHOOL_FEE_SCHEDULE = {
 
 export const FINANCIALS: FinancialSummary = {
   totalFees: SCHOOL_FEE_TOTAL,
+  sessionPaid: 180_000 >= SCHOOL_FEE_TOTAL,
   originalTotalFees: null,
   amountPaid: 180_000,
   walletBalance: 0,

@@ -56,7 +56,7 @@ export default function WelcomeBanner({ greeting = true }: { greeting?: boolean 
                 ['Faculty', student.faculty],
                 ['Department', student.department],
                 ['Degree', student.degree],
-                ['Programme', student.programme],
+                ['Specialisation', student.programme],
                 ['Mode of Study', student.modeOfStudy],
               ].map(([label, value]) => (
                 <div key={label} className="flex min-w-0 max-w-full flex-wrap items-baseline gap-1.5">

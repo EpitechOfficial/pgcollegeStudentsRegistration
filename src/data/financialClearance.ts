@@ -144,12 +144,12 @@ export function buildFinancialClearanceDocument(record: FinancialClearance, demo
   const issued = !demo && (record.status ? record.status.toLowerCase() === 'cleared' : totals.balance === 0)
   const money = (value: number) => formatStudentAmount(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const brand = new URL(`${import.meta.env.BASE_URL}brand/`, window.location.origin)
-  const field = (label: string, value?: string) => `<div class="field"><span>${escapeHtml(label)}:</span><b>${escapeHtml(value || 'Not provided')}</b></div>`
+  const field = (label: string, value?: string) => `<div class="field"><span>${escapeHtml(label)}:</span><b>${escapeHtml(value || '-')}</b></div>`
   const details = [
     ...(student.fullName ? [['Full Name', student.fullName]] : [['Surname', student.surname], ['Other Names', student.otherNames]]), ['Gender', student.gender],
     ['Marital Status', student.maritalStatus], ['Telephone', student.telephone], ['E-mail address', student.email],
     ['Faculty', student.faculty], ['Department', student.department], ['Degree/Diploma', student.degree],
-    ['Mode of Study', student.modeOfStudy], ['Field of Interest', student.fieldOfInterest], ['Supervisor', student.supervisor],
+    ['Mode of Study', student.modeOfStudy], ['Specialisation', student.fieldOfInterest], ['Supervisor', student.supervisor],
     ['Session of First Registration', student.firstRegistrationSession],
   ].map(([label, value]) => field(label!, value)).join('')
   const passport = imageUrl(record.passportUrl)

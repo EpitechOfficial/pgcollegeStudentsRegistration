@@ -90,7 +90,7 @@ export default function DashboardPage() {
       const result = await Swal.fire({
         icon: 'warning',
         title: courseFreePhd ? 'Lock your programme registration?' : 'Lock your course registration?',
-        text: courseFreePhd ? 'Ph.D students do not register courses. Proceed to confirm and lock your registration for the current session.' : 'Please review your saved courses before proceeding. Locking prevents further changes; only the Management can unlock your registration.',
+        text: courseFreePhd ? 'Ph.D students do not register courses. Proceed to confirm and lock your registration for the current session.' : 'Please review your saved courses before proceeding. Locking prevents further changes. Unlocking attracts a fee after Management approval.',
         showDenyButton: !courseFreePhd,
         showCancelButton: true,
         confirmButtonText: 'Proceed to Lock',
