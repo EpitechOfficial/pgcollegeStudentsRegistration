@@ -76,6 +76,8 @@ export default function SuspensionDialog({
   const mounted = useRef(false);
   const busy = useRef(false);
   const [values, setValues] = useState<Values>(loadDraft);
+  const [proof, setProof] = useState<File | null>(null);
+  const proofInput = useRef<HTMLInputElement>(null);
   const demo = isDemoSession();
   const [loading, setLoading] = useState(!demo);
   const [loadError, setLoadError] = useState("");
@@ -273,7 +275,7 @@ export default function SuspensionDialog({
       } else {
         const result = exists
           ? await updateSuspension(cleaned, controller.signal, baseline.current)
-          : await submitSuspension(cleaned, controller.signal);
+          : await submitSuspension(cleaned, controller.signal, proof);
         if (controller.signal.aborted) return;
         const message =
           typeof result.message === "string"
@@ -464,6 +466,32 @@ export default function SuspensionDialog({
                 {field("reason", "Reason(s) for Suspension", {
                   multiline: true,
                 })}
+                {!demo && !exists && (
+                  <div className="space-y-2 sm:col-span-2">
+                    <label className="block text-sm font-semibold text-navy" htmlFor="suspension-proof">
+                      Proof of Suspension <span className="font-normal text-slate-500">(optional)</span>
+                    </label>
+                    <p id="suspension-proof-help" className="text-xs text-slate-600">
+                      Attach a document that supports your reason for requesting suspension. The approval team may consider it when reviewing your request.
+                    </p>
+                    <input
+                      ref={proofInput}
+                      id="suspension-proof"
+                      type="file"
+                      aria-describedby="suspension-proof-help"
+                      className="block w-full rounded-xl border border-slate-300 p-2 text-sm"
+                      onChange={(event) => setProof(event.currentTarget.files?.[0] ?? null)}
+                    />
+                    {proof && (
+                      <button type="button" className="text-xs font-semibold text-navy underline" onClick={() => {
+                        if (proofInput.current) proofInput.current.value = "";
+                        setProof(null);
+                      }}>
+                        Remove attachment
+                      </button>
+                    )}
+                  </div>
+                )}
                 {field("resume", "When do you hope to resume your studies?", {
                   placeholder: "e.g. 2026/27",
                 })}

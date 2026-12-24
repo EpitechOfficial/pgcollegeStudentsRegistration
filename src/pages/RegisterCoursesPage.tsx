@@ -17,7 +17,7 @@ import WelcomeBanner from '../components/WelcomeBanner'
 import PortalFooter from '../components/PortalFooter'
 import SupportChat from '../components/SupportChat'
 import { useLogout } from '../components/useLogout'
-import { isProjectCourse, loadCourseRegistration, saveCourseRegistration, selectionRuleError, type CourseRegistration } from '../data/courseRegistration'
+import { isCourseRestricted, loadCourseRegistration, saveCourseRegistration, selectionRuleError, type CourseRegistration } from '../data/courseRegistration'
 import { isDemoSession } from '../data/auth'
 import CourseFormsDialog from '../components/CourseFormsDialog'
 import FlashToast from '../components/FlashToast'
@@ -304,7 +304,7 @@ export default function RegisterCoursesPage() {
                           <input
                             type="checkbox"
                             checked={isSelected}
-                            disabled={locked || loading || loadError || !!action || (!selected.has(course.code) && rules.projectRestriction?.eligible === false && isProjectCourse(course))}
+                            disabled={locked || loading || loadError || !!action || (!selected.has(course.code) && isCourseRestricted(course, rules.projectRestriction))}
                             onChange={() => toggleCourse(course.code)}
                             aria-label={`Select ${course.code} ${course.title}`}
                             className="h-4 w-4 cursor-pointer rounded border-[#CCCCCC] text-[#0A2B4F] focus:ring-2 focus:ring-[#0A2B4F]/25"
@@ -313,7 +313,7 @@ export default function RegisterCoursesPage() {
                         <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-[#212529]">
                           {course.code}
                         </td>
-                        <td className="px-4 py-3 text-xs text-[#212529]">{course.title.toUpperCase()}{rules.projectRestriction?.eligible === false && isProjectCourse(course) && <span className="mt-1 block text-amber-800">Unavailable this session</span>}</td>
+                        <td className="px-4 py-3 text-xs text-[#212529]">{course.title.toUpperCase()}{isCourseRestricted(course, rules.projectRestriction) && <span className="mt-1 block text-amber-800">Unavailable this session</span>}</td>
                         <td className="px-4 py-3">
                           <span
                             className={`inline-flex rounded-md px-1.5 py-0.5 text-2xs font-semibold ${

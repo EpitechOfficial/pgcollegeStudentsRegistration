@@ -100,6 +100,7 @@ export default function ReactivationDialog({
   );
   const demo = isDemoSession();
   const [fetching, setFetching] = useState(!demo && kind === "suspended");
+  const usesApprovalWorkflow = !demo && kind === "suspended";
   const [fetchError, setFetchError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [suspensionStatus, setSuspensionStatus] = useState("");
@@ -190,7 +191,7 @@ export default function ReactivationDialog({
       "ready",
       ...(values.kind === "lapsed"
         ? ["missedSessions"]
-        : ["suspensionDuration", "finance"]),
+        : ["finance"]),
     );
     if (required.some((name) => !values[name]?.trim())) {
       showToast(
@@ -217,6 +218,12 @@ export default function ReactivationDialog({
     const cleaned = Object.fromEntries(
       Object.entries(values).map(([name, value]) => [name, value.trim()]),
     );
+    if (usesApprovalWorkflow) {
+      sessionStorage.setItem(key(kind), JSON.stringify(cleaned));
+      setValues(cleaned);
+      showToast("success", "Draft saved for this tab.");
+      return;
+    }
     const controller = new AbortController();
     generateController.current = controller;
     const generated = await generateReactivation(cleaned, controller.signal);
@@ -428,7 +435,13 @@ export default function ReactivationDialog({
           className="flex min-h-0 flex-1 flex-col"
         >
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
-            <p className="rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+            {usesApprovalWorkflow ? (
+              <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+                <p className="font-semibold text-navy">Reactivation approval</p>
+                <p>Department → Faculty → Deputy Provost → Records Officer</p>
+                <p>After final approval, pay the reactivation fee. Once payment is confirmed, your programme is reactivated and you can print the approved form.</p>
+              </div>
+            ) : <p className="rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
               Fill the selected form, then download or print it for signatures
               and college processing. This does not submit a reactivation
               request.{" "}
@@ -439,7 +452,7 @@ export default function ReactivationDialog({
               >
                 Download original Word form
               </a>
-            </p>
+            </p>}
             <p className="text-sm">
               {values.applicationNumber && (
                 <>
@@ -480,22 +493,14 @@ export default function ReactivationDialog({
                 { value: "Part-time", label: "Part-time" },
                 { value: "Full-time", label: "Full-time" },
               ])}
-              {values.kind === "lapsed"
-                ? select(
+              {values.kind === "lapsed" &&
+                select(
                     "missedSessions",
                     "For how many sessions did you fail to register?",
                     [
                       { value: "1", label: "1 Session" },
                       { value: "2", label: "2 Sessions" },
                     ],
-                  )
-                : text(
-                    "suspensionDuration",
-                    "For how long did you suspend your registration?",
-                    false,
-                    false,
-                    "text",
-                    "e.g. 2 semesters",
                   )}
               <div className="sm:col-span-2">
                 {select(
@@ -516,8 +521,7 @@ export default function ReactivationDialog({
             </fieldset>
             <p className="text-xs text-slate-500">
               Fields marked * are required. Sponsor and employer details are
-              optional where applicable. Signatures and college comments remain
-              blank in the generated form.
+              optional where applicable. {!usesApprovalWorkflow && "Signatures and college comments remain blank in the generated form."}
             </p>
           </div>
           <div className="flex shrink-0 justify-end gap-3 border-t p-4">
@@ -536,7 +540,9 @@ export default function ReactivationDialog({
                   className="h-4 w-4 animate-spin"
                 />
               )}
-              {loading === "generate" ? "Generating…" : "Generate Filled Form"}
+              {usesApprovalWorkflow
+                ? loading === "generate" ? "Saving draft…" : "Save Draft"
+                : loading === "generate" ? "Preparing preview…" : "Preview Reactivation Form"}
             </button>
           </div>
         </form>

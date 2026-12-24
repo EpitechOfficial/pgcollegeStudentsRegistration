@@ -24,13 +24,19 @@ export interface CourseRegistration {
 // Project courses are currently identified by their six units.
 export const isProjectCourse = (course: CourseOption) => course.units === 6
 
+export function isCourseRestricted(course: CourseOption, restriction: CourseRegistration['projectRestriction']): boolean {
+  return restriction?.eligible === false && isProjectCourse(course)
+}
+
 export function selectionRuleError(
   courses: CourseOption[],
   rules: Pick<CourseRegistration, 'minimumUnits' | 'maximumUnits' | 'projectRestriction'>,
   confirm: boolean,
 ): string | undefined {
   const units = courses.reduce((sum, course) => sum + course.units, 0)
-  if (rules.projectRestriction?.eligible === false && courses.some(isProjectCourse)) return 'Remove Project, Dissertation or Term Paper courses before saving.'
+  if (courses.some((course) => isCourseRestricted(course, rules.projectRestriction))) {
+    return 'Remove Project, Dissertation or Term Paper courses before saving.'
+  }
   if (rules.maximumUnits !== undefined && units > rules.maximumUnits) return `Select no more than ${rules.maximumUnits} units.`
   if (confirm && !courses.length) return 'Select at least one course before confirming.'
   if (confirm && units < rules.minimumUnits) return `Select at least ${rules.minimumUnits} units before confirming.`

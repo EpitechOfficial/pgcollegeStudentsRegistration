@@ -31,17 +31,18 @@ export function suspensionPayload(values: SuspensionValues) {
   }
 }
 
-async function requestSuspension(signal: AbortSignal, method = 'GET', body?: Record<string, string>): Promise<Record<string, unknown>> {
+async function requestSuspension(signal: AbortSignal, method = 'GET', body?: Record<string, string> | FormData): Promise<Record<string, unknown>> {
   const token = restoreSession()
   if (!token) throw new Error('Please sign in again.')
+  const multipart = body instanceof FormData
   const response = await fetch(apiUrl('suspension'), {
     method,
     signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
     headers: {
       Accept: 'application/json', Authorization: `Bearer ${token}`,
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(body && !multipart ? { 'Content-Type': 'application/json' } : {}),
     },
-    ...(body ? { body: JSON.stringify(body) } : {}),
+    ...(body ? { body: multipart ? body : JSON.stringify(body) } : {}),
   })
   let payload: Record<string, unknown>
   try {
@@ -91,8 +92,14 @@ export async function loadSuspension(signal: AbortSignal) {
   return suspensionRecord(await requestSuspension(signal))
 }
 
-export function submitSuspension(values: SuspensionValues, signal: AbortSignal) {
-  return requestSuspension(signal, 'POST', suspensionPayload(values))
+export function submitSuspension(values: SuspensionValues, signal: AbortSignal, proof?: File | null) {
+  const payload = suspensionPayload(values)
+  if (!proof) return requestSuspension(signal, 'POST', payload)
+
+  const form = new FormData()
+  for (const [key, value] of Object.entries(payload)) form.append(key, value)
+  form.append('proof_of_suspension', proof)
+  return requestSuspension(signal, 'POST', form)
 }
 
 export function updateSuspension(values: SuspensionValues, signal: AbortSignal, previous?: SuspensionValues) {

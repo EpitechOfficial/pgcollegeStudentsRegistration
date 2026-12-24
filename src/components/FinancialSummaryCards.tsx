@@ -41,7 +41,7 @@ export default function FinancialSummaryCards({
     },
     {
       id: "amount-paid",
-      label: "Total Amount Paid",
+      label: "All School Fee Payment",
       value: value(data?.amountPaid),
       originalValue: null,
       subtext: "All school fee payments",

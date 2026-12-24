@@ -78,7 +78,7 @@ export function buildFeeDocument(document: FeeDocument): string {
     ['Name', profile.fullName || student.name], ['Application Number', profile.applicationNumber || student.applicationNumber],
     [document.kind === 'invoice' ? 'Invoice Session' : 'Payment Session', document.session], ['Faculty', profile.faculty || student.faculty],
     ['Department', profile.department || student.department], ['Degree', profile.degree || student.degree],
-    ['Mode of Study', profile.modeOfStudy || student.modeOfStudy], ['Programme', profile.programme || student.programme],
+    ['Mode of Study', profile.modeOfStudy || student.modeOfStudy], ['Specialisation', profile.programme || student.programme],
   ]
   const detailGrid = (fields: (string | undefined)[][]) => fields.map(([label, value]) => `<div><p>${escapeHtml(label!)}:</p><b>${escapeHtml(value || '-')}</b></div>`).join('')
   const details = detailGrid(studentDetails)
