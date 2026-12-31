@@ -85,6 +85,9 @@ export function suspensionRecord(payload: Record<string, unknown>) {
     locked: record !== null && (status !== 'pending' || !!record.date_approved || record.reactivated === true),
     approvedDate: text(record?.date_approved),
     reactivated: record?.reactivated === true,
+    stage: text(record?.current_stage),
+    remarks: text(record?.records_remarks),
+    invoice: text(record?.suspension_invoice),
   }
 }
 

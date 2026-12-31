@@ -1,3 +1,5 @@
+import ProgrammeWorkflowStatus from "./ProgrammeWorkflowStatus";
+import { proofError } from "../data/programmeWorkflow";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CircleCheck, LoaderCircle, X } from "lucide-react";
@@ -84,6 +86,7 @@ export default function SuspensionDialog({
   const [attempt, setAttempt] = useState(0);
   const [exists, setExists] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [workflow, setWorkflow] = useState({ stage: "", remarks: "", invoice: "" });
   const [status, setStatus] = useState("");
   const baseline = useRef<Values>({});
   const saveController = useRef<AbortController | null>(null);
@@ -116,6 +119,7 @@ export default function SuspensionDialog({
         setExists(record.exists);
         setLocked(record.locked);
         setStatus(record.status);
+        setWorkflow(record);
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted)
@@ -391,7 +395,8 @@ export default function SuspensionDialog({
                 Application Number: <b>{values.applicationNumber}</b>
               </p>
             )}
-            {exists && (
+            {exists && !demo && <ProgrammeWorkflowStatus kind="suspension" status={status} {...workflow} refresh={() => { setLoading(true); setAttempt((value) => value + 1); }} />}
+            {exists && locked && (
               <p className="rounded-xl bg-navy/5 p-3 text-sm">
                 Status: <b className="capitalize">{status || "Unavailable"}</b>
                 {locked &&
@@ -472,15 +477,21 @@ export default function SuspensionDialog({
                       Proof of Suspension <span className="font-normal text-slate-500">(optional)</span>
                     </label>
                     <p id="suspension-proof-help" className="text-xs text-slate-600">
-                      Attach a document that supports your reason for requesting suspension. The approval team may consider it when reviewing your request.
+                      Attach a PDF or image (up to 5 MB) that supports your reason for requesting suspension. The approval team may consider it when reviewing your request.
                     </p>
                     <input
                       ref={proofInput}
                       id="suspension-proof"
                       type="file"
+                      accept="application/pdf,image/*"
                       aria-describedby="suspension-proof-help"
                       className="block w-full rounded-xl border border-slate-300 p-2 text-sm"
-                      onChange={(event) => setProof(event.currentTarget.files?.[0] ?? null)}
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0];
+                        const error = file ? proofError(file) : "";
+                        if (error) { event.currentTarget.value = ""; showToast("error", error); }
+                        setProof(error ? null : file ?? null);
+                      }}
                     />
                     {proof && (
                       <button type="button" className="text-xs font-semibold text-navy underline" onClick={() => {

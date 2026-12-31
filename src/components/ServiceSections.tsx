@@ -220,6 +220,7 @@ export default function ServiceSections({
       setCheckingDocumentAccess(false);
     }
   }
+  const [suspensionRefresh, setSuspensionRefresh] = useState(0);
   const suspensionServiceAvailable =
     !academyRequired && !sessionLapsed && sections.some((section) => section.id === "process");
   const [reactivationAccess, setReactivationAccess] = useState<
@@ -242,7 +243,7 @@ export default function ServiceSections({
         if (!controller.signal.aborted) setReactivationAccess("unavailable");
       });
     return () => controller.abort();
-  }, [suspensionServiceAvailable]);
+  }, [suspensionServiceAvailable, suspensionRefresh]);
 
   function openReactivation() {
     if (reactivationAccess === "approved") {
@@ -788,7 +789,7 @@ export default function ServiceSections({
       )}
       {suspensionOpen && (
         <SuspensionDialog
-          onClose={() => setSuspensionOpen(false)}
+          onClose={() => { setSuspensionOpen(false); setSuspensionRefresh(value => value + 1); }}
           onSubmitted={(message) => {
             setReactivationAccess("pending");
             showToast("success", message);
@@ -798,7 +799,7 @@ export default function ServiceSections({
       {reactivationKind === "suspended" && (
         <ReactivationDialog
           kind="suspended"
-          onClose={() => setReactivationKind(null)}
+          onClose={() => { setReactivationKind(null); setSuspensionRefresh(value => value + 1); }}
         />
       )}
       {reactivationKind === "lapsed" && (

@@ -92,6 +92,7 @@ export async function loadReactivation(signal: AbortSignal) {
   const values = reactivationValues(prefill)
   const suspensionSource = payload.suspension ?? payload.suspension_status
   const suspension = suspensionSource == null ? null : object(suspensionSource)
+  const workflow = payload.reactivation == null ? null : object(payload.reactivation)
   if (!values.session && typeof suspension?.resumption_session === 'string') {
     values.session = suspension.resumption_session
   }
@@ -100,6 +101,7 @@ export async function loadReactivation(signal: AbortSignal) {
   values.kind = 'suspended'
   return {
     values,
+    workflow,
     status: typeof suspension?.status === 'string' ? suspension.status.trim().toLowerCase() : '',
     reactivated: suspension?.reactivated === true,
   }

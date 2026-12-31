@@ -1,3 +1,5 @@
+import ProgrammeWorkflowStatus from "./ProgrammeWorkflowStatus";
+import { postProgrammeWorkflow, proofError } from "../data/programmeWorkflow";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LoaderCircle, Printer, X } from "lucide-react";
@@ -100,6 +102,8 @@ export default function ReactivationDialog({
   );
   const demo = isDemoSession();
   const [fetching, setFetching] = useState(!demo && kind === "suspended");
+  const [workflow, setWorkflow] = useState<Record<string, unknown> | null>(null);
+  const [proof, setProof] = useState<File | null>(null);
   const usesApprovalWorkflow = !demo && kind === "suspended";
   const [fetchError, setFetchError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -134,6 +138,7 @@ export default function ReactivationDialog({
     void loadReactivation(controller.signal)
       .then((record) => {
         if (controller.signal.aborted) return;
+        setWorkflow(record.workflow);
         const draft = savedDraft(kind);
         setValues({ ...record.values, ...draft });
         setSuspensionStatus(record.status);
@@ -218,12 +223,6 @@ export default function ReactivationDialog({
     const cleaned = Object.fromEntries(
       Object.entries(values).map(([name, value]) => [name, value.trim()]),
     );
-    if (usesApprovalWorkflow) {
-      sessionStorage.setItem(key(kind), JSON.stringify(cleaned));
-      setValues(cleaned);
-      showToast("success", "Draft saved for this tab.");
-      return;
-    }
     const controller = new AbortController();
     generateController.current = controller;
     const generated = await generateReactivation(cleaned, controller.signal);
@@ -367,6 +366,44 @@ export default function ReactivationDialog({
             Download original Word form
           </a>
         </div>
+      ) : usesApprovalWorkflow ? (
+        <div className="space-y-4 overflow-y-auto p-5">
+          <p className="text-sm text-slate-600">Your request goes through the Department, Faculty and Deputy Provost. Pay the fee after Deputy Provost approval. The Records Officer finalises your reactivation after payment.</p>
+          {workflow ? <ProgrammeWorkflowStatus
+            kind="reactivation"
+            stage={String(workflow.current_stage ?? "")}
+            status={String(workflow.status ?? "")}
+            remarks={String(workflow.records_remarks ?? "")}
+            invoice={String(workflow.reactivation_invoice ?? "")}
+            refresh={() => { setFetching(true); setAttempt(value => value + 1); }}
+          /> : reactivated ? <p>Your programme has been reactivated.</p> : (
+            <form className="space-y-4" onSubmit={event => {
+              event.preventDefault();
+              void run("generate", async () => {
+                const controller = new AbortController();
+                generateController.current = controller;
+                const body = new FormData();
+                if (proof) body.append("proof_of_reactivation", proof);
+                const result = await postProgrammeWorkflow("reactivation", controller.signal, body);
+                if (controller.signal.aborted || !mounted.current) return;
+                if (result.data && typeof result.data === "object") setWorkflow(result.data as Record<string, unknown>);
+                else { setFetching(true); setAttempt(value => value + 1); }
+                showToast("success", "Reactivation request submitted.");
+              });
+            }}>
+              <label className="block text-sm font-semibold">Proof of Reactivation (optional)
+                <input type="file" accept="application/pdf,image/*" disabled={!!loading} className="mt-2 block w-full text-sm" onChange={event => {
+                  const file = event.currentTarget.files?.[0];
+                  const error = file ? proofError(file) : "";
+                  if (error) { event.currentTarget.value = ""; showToast("error", error); }
+                  setProof(error ? null : file ?? null);
+                }} />
+              </label>
+              <p className="text-xs text-slate-500">PDF or image, up to 5 MB.</p>
+              <button type="submit" className={primary} disabled={!!loading}>{loading ? "Submitting?" : "Submit Reactivation Request"}</button>
+            </form>
+          )}
+        </div>
       ) : preview ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <iframe
@@ -435,13 +472,7 @@ export default function ReactivationDialog({
           className="flex min-h-0 flex-1 flex-col"
         >
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
-            {usesApprovalWorkflow ? (
-              <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
-                <p className="font-semibold text-navy">Reactivation approval</p>
-                <p>Department → Faculty → Deputy Provost → Records Officer</p>
-                <p>After final approval, pay the reactivation fee. Once payment is confirmed, your programme is reactivated and you can print the approved form.</p>
-              </div>
-            ) : <p className="rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+            <p className="rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
               Fill the selected form, then download or print it for signatures
               and college processing. This does not submit a reactivation
               request.{" "}
@@ -452,7 +483,7 @@ export default function ReactivationDialog({
               >
                 Download original Word form
               </a>
-            </p>}
+            </p>
             <p className="text-sm">
               {values.applicationNumber && (
                 <>
@@ -521,7 +552,7 @@ export default function ReactivationDialog({
             </fieldset>
             <p className="text-xs text-slate-500">
               Fields marked * are required. Sponsor and employer details are
-              optional where applicable. {!usesApprovalWorkflow && "Signatures and college comments remain blank in the generated form."}
+              optional where applicable. Signatures and college comments remain blank in the generated form.
             </p>
           </div>
           <div className="flex shrink-0 justify-end gap-3 border-t p-4">
@@ -540,9 +571,7 @@ export default function ReactivationDialog({
                   className="h-4 w-4 animate-spin"
                 />
               )}
-              {usesApprovalWorkflow
-                ? loading === "generate" ? "Saving draft…" : "Save Draft"
-                : loading === "generate" ? "Preparing preview…" : "Preview Reactivation Form"}
+              {loading === "generate" ? "Preparing preview…" : "Preview Reactivation Form"}
             </button>
           </div>
         </form>
