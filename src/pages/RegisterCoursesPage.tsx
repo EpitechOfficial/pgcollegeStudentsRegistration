@@ -17,7 +17,7 @@ import WelcomeBanner from '../components/WelcomeBanner'
 import PortalFooter from '../components/PortalFooter'
 import SupportChat from '../components/SupportChat'
 import { useLogout } from '../components/useLogout'
-import { isCourseRestricted, loadCourseRegistration, saveCourseRegistration, selectionRuleError, type CourseRegistration } from '../data/courseRegistration'
+import { courseSelectionKey, isCourseRestricted, loadCourseRegistration, saveCourseRegistration, selectionRuleError, type CourseRegistration } from '../data/courseRegistration'
 import { isDemoSession } from '../data/auth'
 import CourseFormsDialog from '../components/CourseFormsDialog'
 import FlashToast from '../components/FlashToast'
@@ -60,7 +60,7 @@ export default function RegisterCoursesPage() {
   const [selectionSaved, setSelectionSaved] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [catalogue, setCatalogue] = useState<CourseOption[]>([])
-  const [rules, setRules] = useState<Pick<CourseRegistration, 'minimumUnits' | 'maximumUnits' | 'rulesLabel' | 'projectRestriction'>>({ minimumUnits: 0 })
+  const [rules, setRules] = useState<Pick<CourseRegistration, 'minimumUnits' | 'maximumUnits' | 'rulesLabel' | 'projectRestriction' | 'dataConflict'>>({ minimumUnits: 0 })
   const [locked, setLocked] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
@@ -91,7 +91,7 @@ export default function RegisterCoursesPage() {
   }, [query, typeFilter, catalogue])
 
   const selectedCourses = useMemo(
-    () => catalogue.filter((course) => selected.has(course.code)),
+    () => catalogue.filter((course) => selected.has(courseSelectionKey(course))),
     [selected, catalogue],
   )
   const totalUnits = selectedCourses.reduce((sum, course) => sum + course.units, 0)
@@ -101,8 +101,8 @@ export default function RegisterCoursesPage() {
 
   /** Toggling invalidates a previous confirmation — the selection changed. */
   const toggleCourse = useCallback((code: string) => {
-    if (locked || loading || loadError || busy.current) return
-    const course = catalogue.find((entry) => entry.code === code)
+    if (locked || rules.dataConflict || loading || loadError || busy.current) return
+    const course = catalogue.find((entry) => courseSelectionKey(entry) === code)
     if (!course) return
     if (!selected.has(code)) {
       const violation = selectionRuleError([...selectedCourses, course], rules, false)
@@ -122,7 +122,7 @@ export default function RegisterCoursesPage() {
   }, [catalogue, selected, selectedCourses, rules, showToast, locked, loading, loadError])
 
   async function save(confirm: boolean) {
-    if (busy.current || locked || loading || loadError) return
+    if (busy.current || locked || rules.dataConflict || loading || loadError) return
     const violation = confirm ? confirmViolation : draftViolation
     if (violation) { showToast('error', violation); return }
     busy.current = true; setAction(confirm ? 'confirm' : 'draft')
@@ -186,6 +186,7 @@ export default function RegisterCoursesPage() {
           </span>}
         </div>
 
+        {rules.dataConflict && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">Saved course details conflict with the catalogue. Contact the Information Unit before changing or confirming your selection.</p>}
         {!loading && !loadError && (rules.minimumUnits > 0 || rules.maximumUnits !== undefined || rules.projectRestriction) && (
           <section aria-label="Registration rules" className="mb-4 rounded-xl border border-navy/15 bg-white p-4 text-sm text-navy">
             <div className="flex flex-wrap items-center gap-2">
@@ -292,10 +293,10 @@ export default function RegisterCoursesPage() {
                 </thead>
                 <tbody>
                   {visibleCourses.map((course) => {
-                    const isSelected = selected.has(course.code)
+                    const isSelected = selected.has(courseSelectionKey(course))
                     return (
                       <tr
-                        key={course.code}
+                        key={courseSelectionKey(course)}
                         className={`border-t border-[#E5E7EB]/70 transition-colors ${
                           isSelected ? 'bg-[#0A2B4F]/[0.03]' : 'hover:bg-slate-50/70'
                         }`}
@@ -304,8 +305,8 @@ export default function RegisterCoursesPage() {
                           <input
                             type="checkbox"
                             checked={isSelected}
-                            disabled={locked || loading || loadError || !!action || (!selected.has(course.code) && isCourseRestricted(course, rules.projectRestriction))}
-                            onChange={() => toggleCourse(course.code)}
+                            disabled={locked || rules.dataConflict || loading || loadError || !!action || (!selected.has(courseSelectionKey(course)) && isCourseRestricted(course, rules.projectRestriction))}
+                            onChange={() => toggleCourse(courseSelectionKey(course))}
                             aria-label={`Select ${course.code} ${course.title}`}
                             className="h-4 w-4 cursor-pointer rounded border-[#CCCCCC] text-[#0A2B4F] focus:ring-2 focus:ring-[#0A2B4F]/25"
                           />
@@ -380,14 +381,14 @@ export default function RegisterCoursesPage() {
             <ul className="border-t border-[#E5E7EB]">
               {selectedCourses.map((course) => (
                 <li
-                  key={course.code}
+                  key={courseSelectionKey(course)}
                   className="flex items-center justify-between gap-3 border-b border-[#E5E7EB]/70 px-4 py-3.5 sm:px-5"
                 >
                   <span className="text-xs font-semibold text-[#212529]">{course.code}</span>
                   <button
                     type="button"
-                    onClick={() => toggleCourse(course.code)}
-                    disabled={locked || loading || loadError || !!action}
+                    onClick={() => toggleCourse(courseSelectionKey(course))}
+                    disabled={locked || rules.dataConflict || loading || loadError || !!action}
                     aria-label={`Remove ${course.code} ${course.title}`}
                     className="text-xs font-medium text-[#495057] transition-colors hover:text-red-600"
                   >
@@ -408,7 +409,7 @@ export default function RegisterCoursesPage() {
               <button
                 type="button"
                 onClick={() => void save(false)}
-                disabled={loading || loadError || locked || !!action || selectionSaved || !!draftViolation}
+                disabled={loading || loadError || rules.dataConflict || locked || !!action || selectionSaved || !!draftViolation}
                 aria-busy={action === 'draft'}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0A2B4F] text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#12335A] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
               >
@@ -419,7 +420,7 @@ export default function RegisterCoursesPage() {
               <button
                 type="button"
                 onClick={requestConfirmation}
-                disabled={!!confirmViolation || !selectionSaved || loading || loadError || locked || !!action || confirmed}
+                disabled={!!confirmViolation || !selectionSaved || loading || loadError || rules.dataConflict || locked || !!action || confirmed}
                 aria-busy={action === 'confirm'}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#0A2B4F]/20 bg-white text-sm font-semibold text-[#0A2B4F] transition-colors hover:bg-[#0A2B4F]/5 disabled:cursor-not-allowed disabled:opacity-60"
               >

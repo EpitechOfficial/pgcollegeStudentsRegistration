@@ -15,6 +15,7 @@ export interface CourseRegistration {
   selectedCodes: string[]
   confirmed: boolean
   locked: boolean
+  dataConflict?: boolean
   minimumUnits: number
   maximumUnits?: number
   rulesLabel?: string
@@ -22,6 +23,7 @@ export interface CourseRegistration {
 }
 
 // Project courses are currently identified by their six units.
+export const courseSelectionKey = (course: CourseOption) => course.id === undefined ? course.code : String(course.id)
 export const isProjectCourse = (course: CourseOption) => course.units === 6
 
 export function isCourseRestricted(course: CourseOption, restriction: CourseRegistration['projectRestriction']): boolean {
@@ -46,20 +48,24 @@ export async function loadCourseRegistration(signal: AbortSignal): Promise<Cours
     let saved: { codes?: unknown; confirmed?: unknown } | null = null
     try { saved = JSON.parse(localStorage.getItem(key()) || 'null') } catch { /* Ignore invalid optional draft. */ }
     const codes = Array.isArray(saved?.codes) && saved.codes.every((code) => typeof code === 'string') ? saved.codes.filter((code) => COURSE_CATALOGUE.some((course) => course.code === code)) : DEFAULT_SELECTED_CODES
-    return { session: currentSession(), courses: COURSE_CATALOGUE, selectedCodes: codes, confirmed: saved?.confirmed === true, locked: infoIsLocked(), minimumUnits: MIN_REGISTRATION_UNITS }
+    return { session: currentSession(), courses: COURSE_CATALOGUE, selectedCodes: COURSE_CATALOGUE.filter((course) => codes.includes(course.code)).map(courseSelectionKey), confirmed: saved?.confirmed === true, locked: infoIsLocked(), minimumUnits: MIN_REGISTRATION_UNITS }
   }
   const [available, registered] = await Promise.all([courseRequest('available', signal), courseRequest('registered', signal)])
   const courses = courseList(available.data)
   const rules = available.registration_rules == null ? {} : object(available.registration_rules)
   const limits = rules.unit_limits == null ? {} : object(rules.unit_limits)
   const project = rules.project_restriction == null ? {} : object(rules.project_restriction)
-  const saved = courseList(registered.data)
+  const registeredRows = Array.isArray(registered.data) ? registered.data.map(object) : []
+  const registeredIds = new Set(registeredRows.map((row) => Number(row.course_id ?? row.id)))
+  const dataConflict = registeredRows.some((row) => {
+    const course = courses.find((entry) => entry.id === Number(row.course_id ?? row.id))
+    return !course || course.code !== row.course_code
+  })
   const summary = object(registered.summary)
   if (typeof summary.locked !== 'boolean' || typeof summary.session !== 'string' || available.session !== summary.session) throw new Error('Course session information changed. Please reload.')
-  for (const course of saved) if (!courses.some((entry) => entry.code === course.code)) courses.push(course)
   setInfoLocked(summary.locked)
   return {
-    session: summary.session, courses, selectedCodes: saved.map((course) => course.code), locked: summary.locked, confirmed: summary.locked,
+    session: summary.session, courses, selectedCodes: courses.filter((course) => registeredIds.has(course.id!)).map(courseSelectionKey), dataConflict, locked: summary.locked, confirmed: summary.locked,
     minimumUnits: typeof limits.min === 'number' ? limits.min : 0,
     maximumUnits: typeof limits.max === 'number' ? limits.max : undefined,
     rulesLabel: typeof limits.label === 'string' ? limits.label : undefined,
@@ -88,13 +94,14 @@ export async function saveCourseRegistration(courses: CourseOption[], confirm: b
 export async function confirmCourseRegistration(signal: AbortSignal): Promise<void> {
   if (isDemoSession()) {
     const registration = await loadCourseRegistration(signal)
-    const courses = registration.courses.filter((course) => registration.selectedCodes.includes(course.code))
+    const courses = registration.courses.filter((course) => registration.selectedCodes.includes(courseSelectionKey(course)))
     if (!courses.length) throw new Error('No courses registered. Please select courses before confirming.')
     await saveCourseRegistration(courses, true, signal)
   } else {
     if (!isCourseFreePhdProgramme(currentStudent().degree)) {
       const registration = await loadCourseRegistration(signal)
-      const selected = registration.courses.filter((course) => registration.selectedCodes.includes(course.code))
+      if (registration.dataConflict) throw new Error("Saved course details conflict with the catalogue. Contact the Information Unit.")
+      const selected = registration.courses.filter((course) => registration.selectedCodes.includes(courseSelectionKey(course)))
       const violation = selectionRuleError(selected, registration, true)
       if (violation) throw new Error(violation)
     }
