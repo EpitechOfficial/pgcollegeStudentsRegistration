@@ -47,7 +47,7 @@ export default function ProgrammeWorkflowStatus({ kind, stage, status, remarks, 
   }
 
   return <section className="space-y-2 rounded-xl bg-slate-50 p-4 text-sm">
-    <p className="font-semibold text-navy">{status === 'approved' || status === 'reactivated' ? 'Approved' : stages[stage] || status || 'Awaiting review'}</p>
+    <p className="font-semibold text-navy">{status === 'rejected' && stage === 'approved' ? 'Rejected by the Records Officer' : status === 'approved' || status === 'reactivated' ? 'Approved' : stages[stage] || status || 'Awaiting review'}</p>
     {invoice && <p>Invoice No. {invoice}</p>}
     {remarks && <p>{remarks}</p>}
     {error && <p role="alert" className="text-red-700">{error}</p>}

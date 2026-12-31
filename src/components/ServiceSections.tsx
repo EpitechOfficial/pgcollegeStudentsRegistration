@@ -235,7 +235,7 @@ export default function ServiceSections({
         if (controller.signal.aborted) return;
         if (!record.exists) setReactivationAccess("none");
         else if (record.reactivated) setReactivationAccess("reactivated");
-        else if (record.status === "approved" || !!record.approvedDate)
+        else if (record.status === "approved" || (!record.stage && !record.status && !!record.approvedDate))
           setReactivationAccess("approved");
         else setReactivationAccess("pending");
       })
