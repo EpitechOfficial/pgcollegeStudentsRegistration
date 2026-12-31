@@ -202,7 +202,7 @@ export default function RegisterCoursesPage() {
             </dl>
             {rules.projectRestriction && (
               <div className="mt-3 border-t border-slate-200 pt-3">
-                <p className="text-slate-600"><span className="font-semibold text-navy">{rules.projectRestriction.eligible ? "Project courses available:" : "Project courses unavailable this session:"}</span>{rules.projectRestriction.note && ` ${rules.projectRestriction.note}`}</p>
+                <p className="text-slate-600"><span className="font-semibold text-navy">{rules.projectRestriction.eligible ? "Project registration only:" : "Project courses unavailable this session:"}</span>{rules.projectRestriction.note && ` ${rules.projectRestriction.note}`}</p>
               </div>
             )}
           </section>

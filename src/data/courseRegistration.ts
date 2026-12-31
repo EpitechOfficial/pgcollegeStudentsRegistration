@@ -27,7 +27,7 @@ export const courseSelectionKey = (course: CourseOption) => course.id === undefi
 export const isProjectCourse = (course: CourseOption) => course.units === 6
 
 export function isCourseRestricted(course: CourseOption, restriction: CourseRegistration['projectRestriction']): boolean {
-  return restriction?.eligible === false && isProjectCourse(course)
+  return restriction !== undefined && isProjectCourse(course) !== restriction.eligible
 }
 
 export function selectionRuleError(
@@ -37,7 +37,9 @@ export function selectionRuleError(
 ): string | undefined {
   const units = courses.reduce((sum, course) => sum + course.units, 0)
   if (courses.some((course) => isCourseRestricted(course, rules.projectRestriction))) {
-    return 'Remove Project, Dissertation or Term Paper courses before saving.'
+    return rules.projectRestriction?.eligible
+      ? 'Only project courses can be registered this session. Remove taught courses from your selection.'
+      : 'Remove Project, Dissertation or Term Paper courses before saving.'
   }
   if (rules.maximumUnits !== undefined && units > rules.maximumUnits) return `Select no more than ${rules.maximumUnits} units.`
   if (confirm && !courses.length) return 'Select at least one course before confirming.'
