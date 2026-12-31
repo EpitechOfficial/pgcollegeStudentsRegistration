@@ -13,15 +13,14 @@ export class SuspensionApiError extends Error {
 
 // Only fields documented by the suspension API are submitted.
 export function suspensionPayload(values: SuspensionValues) {
-  const period = ({ '1': '1 Semester', '2': '2 Semesters' } as Record<string, string>)[values.period] ?? values.period
-  if (!['1 Semester', '2 Semesters'].includes(period)) throw new Error('Select a suspension period.')
   return {
     matricno: values.matric?.trim() ?? '',
     sec: values.session?.trim() ?? '',
     address: values.address?.trim() ?? '',
     sem_completed: values.semesters?.trim() ?? '',
     reason_suspension: values.reason?.trim() ?? '',
-    susp_period: period,
+    // The current API represents one academic session as two semesters.
+    susp_period: "2 Semesters",
     resumption: values.resume?.trim() ?? '',
     sponsor: values.sponsor?.trim() ?? '',
     sponsor_telno: values.sponsorPhone?.trim() ?? '',

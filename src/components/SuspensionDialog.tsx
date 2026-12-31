@@ -219,7 +219,7 @@ export default function SuspensionDialog({
       "semesters",
       "address",
       "reason",
-      "period",
+
       "resume",
     ];
     if (
@@ -449,23 +449,8 @@ export default function SuspensionDialog({
                   placeholder: "e.g. 2 or Nil",
                 })}
                 <div>
-                  <label
-                    htmlFor="suspension-period"
-                    className="text-xs font-semibold"
-                  >
-                    Suspension Period <span className="text-red-600">*</span>
-                  </label>
-                  <select
-                    id="suspension-period"
-                    required
-                    value={values.period ?? ""}
-                    onChange={(event) => change("period", event.target.value)}
-                    className={inputClass}
-                  >
-                    <option value="">Select suspension period</option>
-                    <option value="1">1 Semester</option>
-                    <option value="2">2 Semesters</option>
-                  </select>
+                  <p className="text-xs font-semibold">Suspension Period</p>
+                  <p className="mt-1 text-sm">{exists && values.period === "1" ? "1 Semester (existing request)" : "1 Academic Session"}</p>
                 </div>
                 {field("address", "Permanent Address", { multiline: true })}
                 {field("reason", "Reason(s) for Suspension", {
